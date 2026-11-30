@@ -143,13 +143,13 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project view",
-    "usage": "reearth visualizer project view [project-id] [flags]",
+    "usage": "reearth visualizer project view [project] [flags]",
     "short": "Show one project",
     "runnable": true,
     "flags": [
@@ -157,12 +157,18 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
       },
       {
         "name": "web",
         "type": "bool",
         "usage": "Open the project in the Visualizer editor"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
@@ -196,13 +202,13 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project edit",
-    "usage": "reearth visualizer project edit [project-id] [flags]",
+    "usage": "reearth visualizer project edit [project] [flags]",
     "short": "Change a project's name, description, starred or archived state",
     "runnable": true,
     "flags": [
@@ -225,18 +231,24 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
       },
       {
         "name": "starred",
         "type": "bool",
         "usage": "Star or unstar the project (--starred=false)"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project delete",
-    "usage": "reearth visualizer project delete \u003cproject-id\u003e [flags]",
+    "usage": "reearth visualizer project delete \u003cproject\u003e [flags]",
     "short": "Move a project to the trash, or delete it permanently",
     "runnable": true,
     "flags": [
@@ -249,13 +261,19 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project restore",
-    "usage": "reearth visualizer project restore \u003cproject-id\u003e [flags]",
+    "usage": "reearth visualizer project restore \u003cproject\u003e [flags]",
     "short": "Restore a project from the trash",
     "runnable": true,
     "flags": [
@@ -263,13 +281,19 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project publish",
-    "usage": "reearth visualizer project publish [project-id] [flags]",
+    "usage": "reearth visualizer project publish [project] [flags]",
     "short": "Publish a project and print its URL",
     "runnable": true,
     "flags": [
@@ -287,13 +311,19 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project unpublish",
-    "usage": "reearth visualizer project unpublish \u003cproject-id\u003e [flags]",
+    "usage": "reearth visualizer project unpublish \u003cproject\u003e [flags]",
     "short": "Take a published project offline",
     "runnable": true,
     "flags": [
@@ -301,13 +331,19 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer project export",
-    "usage": "reearth visualizer project export [project-id] [flags]",
+    "usage": "reearth visualizer project export [project] [flags]",
     "short": "Download a project as a zip",
     "runnable": true,
     "flags": [
@@ -326,7 +362,13 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
@@ -351,7 +393,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
@@ -363,7 +405,7 @@
   },
   {
     "path": "reearth visualizer story publish",
-    "usage": "reearth visualizer story publish [project-id] [flags]",
+    "usage": "reearth visualizer story publish [project] [flags]",
     "short": "Publish a project's story and print its URL",
     "runnable": true,
     "flags": [
@@ -381,13 +423,19 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
   {
     "path": "reearth visualizer story unpublish",
-    "usage": "reearth visualizer story unpublish \u003cproject-id\u003e [flags]",
+    "usage": "reearth visualizer story unpublish \u003cproject\u003e [flags]",
     "short": "Take a project's published story offline",
     "runnable": true,
     "flags": [
@@ -395,7 +443,13 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID, instead of the argument"
+        "usage": "Project ID or alias, instead of the argument"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
@@ -566,12 +620,18 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+        "usage": "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
       },
       {
         "name": "url",
         "type": "string",
         "usage": "Have the server download the plugin from this GitHub repository URL"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
@@ -590,7 +650,13 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+        "usage": "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },
@@ -604,7 +670,13 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID"
+        "usage": "Project ID or alias"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
       }
     ]
   },

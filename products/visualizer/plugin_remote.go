@@ -18,7 +18,7 @@ import (
 	"github.com/reearth/cli/sdk/output"
 )
 
-const projectUsage = "Project ID (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+const projectUsage = "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
 
 func projectFromFlag(f *core.Factory, flagValue string) (string, error) {
 	if flagValue == "" {
@@ -85,7 +85,7 @@ is removed.`,
 			}
 			f.IO.StartProgress("Uploading " + label + "…")
 			var pl plugin
-			err = c.do(cmd.Context(), http.MethodPost, pluginsPath(pid), nil, body, contentType, &pl)
+			err = c.do(cmd.Context(), http.MethodPost, pluginsPath(pid), projectQuery(cmd, f), body, contentType, &pl)
 			f.IO.StopProgress()
 			if err != nil {
 				return err
@@ -103,6 +103,7 @@ is removed.`,
 	}
 	fl := cmd.Flags()
 	fl.StringVarP(&projectID, "project", "p", "", projectUsage)
+	fl.StringP("workspace", "w", "", workspaceUsage)
 	fl.StringVar(&dir, "dir", ".", "Plugin directory")
 	fl.StringVar(&fromURL, "url", "", "Have the server download the plugin from this GitHub repository URL")
 	return cmd
@@ -129,7 +130,7 @@ is left out unless --all is passed.`,
 				return err
 			}
 			var res pluginList
-			if err := c.doJSON(cmd.Context(), http.MethodGet, pluginsPath(pid), nil, nil, &res); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodGet, pluginsPath(pid), projectQuery(cmd, f), nil, &res); err != nil {
 				return err
 			}
 			items := make([]plugin, 0, len(res.Items))
@@ -162,6 +163,7 @@ is left out unless --all is passed.`,
 	}
 	fl := cmd.Flags()
 	fl.StringVarP(&projectID, "project", "p", "", projectUsage)
+	fl.StringP("workspace", "w", "", workspaceUsage)
 	fl.BoolVar(&all, "all", false, "Include the built-in plugin")
 	return cmd
 }
@@ -178,7 +180,7 @@ project is not used. Asks for confirmation unless --yes is passed.`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if projectID == "" {
-				return cmdutil.FlagErrorf("a project ID is required: pass it with --project")
+				return cmdutil.FlagErrorf("a project ID or alias is required: pass it with --project")
 			}
 			pid := projectID
 			if err := f.Confirm(fmt.Sprintf("Uninstall plugin %s from project %s?", args[0], pid)); err != nil {
@@ -188,7 +190,7 @@ project is not used. Asks for confirmation unless --yes is passed.`,
 			if err != nil {
 				return err
 			}
-			if err := c.doJSON(cmd.Context(), http.MethodDelete, pluginsPath(pid)+"/"+url.PathEscape(args[0]), nil, nil, nil); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodDelete, pluginsPath(pid)+"/"+url.PathEscape(args[0]), projectQuery(cmd, f), nil, nil); err != nil {
 				return err
 			}
 			p, err := f.Printer()
@@ -201,7 +203,8 @@ project is not used. Asks for confirmation unless --yes is passed.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&projectID, "project", "p", "", "Project ID")
+	cmd.Flags().StringVarP(&projectID, "project", "p", "", "Project ID or alias")
+	cmd.Flags().StringP("workspace", "w", "", workspaceUsage)
 	return cmd
 }
 
