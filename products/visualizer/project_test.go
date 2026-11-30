@@ -234,3 +234,38 @@ func TestProjectPublishStatusLabel(t *testing.T) {
 		t.Fatalf("json: %+v", r)
 	}
 }
+
+func TestProjectCommandsSendWorkspace(t *testing.T) {
+	api := newFakeAPI(t, map[string]http.HandlerFunc{
+		"GET /projects/city-parks":         func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, projectJSON("p1", "Parks")) },
+		"DELETE /projects/city-parks":      func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+		"GET /projects/city-parks/plugins": func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]any{"items": []any{}}) },
+	})
+
+	setupAPI(t, api, nil)
+	for _, args := range [][]string{
+		{"vis", "project", "view", "city-parks", "-w", "my-team"},
+		{"vis", "project", "view", "city-parks"},
+		{"vis", "project", "delete", "city-parks", "-w", "my-team", "--permanent", "--yes"},
+		{"vis", "plugin", "list", "-p", "city-parks", "-w", "my-team"},
+	} {
+		if r := run(t, args...); r.code != 0 {
+			t.Fatalf("%v: %+v", args, r)
+		}
+	}
+	setupAPI(t, api, envvar.Map{"REEARTH_VISUALIZER_WORKSPACE": "ws-env"})
+	if r := run(t, "vis", "project", "view", "city-parks"); r.code != 0 {
+		t.Fatalf("env workspace: %+v", r)
+	}
+
+	want := []string{"workspace=my-team", "", "permanent=true&workspace=my-team", "workspace=my-team", "workspace=ws-env"}
+	got := api.reqs()
+	if len(got) != len(want) {
+		t.Fatalf("made %d requests, want %d: %+v", len(got), len(want), got)
+	}
+	for i, q := range want {
+		if got[i].Query != q {
+			t.Errorf("request %d (%s %s): query %q, want %q", i, got[i].Method, got[i].Path, got[i].Query, q)
+		}
+	}
+}
