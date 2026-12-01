@@ -83,6 +83,9 @@ not published. Asks for confirmation unless --yes is passed.`,
 		Example: `  $ reearth vis story unpublish 01hq...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			if _, err := projectQuery(cmd, f, id); err != nil {
+				return err
+			}
 			if err := f.Confirm(fmt.Sprintf("Unpublish the story of project %s? Its published URL stops working.", id)); err != nil {
 				return err
 			}
@@ -93,6 +96,10 @@ not published. Asks for confirmation unless --yes is passed.`,
 
 func publishStory(cmd *cobra.Command, f *core.Factory, args []string, status, alias string) error {
 	id, err := resolveProject(f, args)
+	if err != nil {
+		return err
+	}
+	query, err := projectQuery(cmd, f, id)
 	if err != nil {
 		return err
 	}
@@ -108,7 +115,7 @@ func publishStory(cmd *cobra.Command, f *core.Factory, args []string, status, al
 		f.IO.StartProgress("Publishing the story…")
 	}
 	var res storyPublishResult
-	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/story/publish", projectQuery(cmd, f), body, &res)
+	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/story/publish", query, body, &res)
 	f.IO.StopProgress()
 	if err != nil {
 		return err

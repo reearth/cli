@@ -63,17 +63,39 @@ func resolveWorkspace(f *core.Factory, flagValue string) (string, error) {
 	return "", cmdutil.NoInputError("a workspace", "--workspace or set REEARTH_VISUALIZER_WORKSPACE")
 }
 
-func workspaceQuery(f *core.Factory, flagValue string) url.Values {
+// projectQuery returns the query for a /projects/{project} call: the resolved
+// workspace as ?workspace=, or nil when none is set. A project alias is only
+// unique within its workspace, so an alias without a workspace is an error
+// here rather than a request the server would reject.
+func projectQuery(cmd *cobra.Command, f *core.Factory, project string) (url.Values, error) {
+	flagValue, _ := cmd.Flags().GetString("workspace")
 	ws, err := resolveWorkspace(f, flagValue)
 	if err != nil || ws == "" {
-		return nil
+		if isProjectID(project) {
+			return nil, nil
+		}
+		return nil, &cmdutil.Error{
+			Exit:    cmdutil.ExitUsage,
+			Code:    "input_required",
+			Message: fmt.Sprintf("%q is a project alias, which needs a workspace", project),
+			Hint:    "pass --workspace or set REEARTH_VISUALIZER_WORKSPACE, or use the project ID",
+		}
 	}
-	return url.Values{"workspace": {ws}}
+	return url.Values{"workspace": {ws}}, nil
 }
 
-func projectQuery(cmd *cobra.Command, f *core.Factory) url.Values {
-	ws, _ := cmd.Flags().GetString("workspace")
-	return workspaceQuery(f, ws)
+// isProjectID reports whether s parses as a project ID (a ULID), the same
+// test the server uses before it falls back to an alias.
+func isProjectID(s string) bool {
+	if len(s) != 26 || s[0] < '0' || s[0] > '7' {
+		return false
+	}
+	for _, r := range strings.ToLower(s) {
+		if !strings.ContainsRune("0123456789abcdefghjkmnpqrstvwxyz", r) {
+			return false
+		}
+	}
+	return true
 }
 
 // resolveProject returns the project ID from args, REEARTH_VISUALIZER_PROJECT
@@ -237,6 +259,10 @@ the URL is printed but no browser is opened.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			webURL := ""
 			if web {
 				if webURL = strings.TrimRight(f.ProjectValue(Product{}, "web_url", ""), "/"); webURL == "" {
@@ -249,7 +275,7 @@ the URL is printed but no browser is opened.`,
 				return err
 			}
 			var pr project
-			if err := c.doJSON(cmd.Context(), http.MethodGet, "/projects/"+url.PathEscape(id), projectQuery(cmd, f), nil, &pr); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodGet, "/projects/"+url.PathEscape(id), query, nil, &pr); err != nil {
 				return err
 			}
 			if !web {
@@ -409,12 +435,16 @@ Only the flags you pass are changed.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			c, err := newClient(cmd.Context(), f)
 			if err != nil {
 				return err
 			}
 			var pr project
-			if err := c.doJSON(cmd.Context(), http.MethodPatch, "/projects/"+url.PathEscape(id), projectQuery(cmd, f), body, &pr); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodPatch, "/projects/"+url.PathEscape(id), query, body, &pr); err != nil {
 				return err
 			}
 			f.IO.Success("Updated project %s", pr.Name)
@@ -443,6 +473,10 @@ unless --yes is passed.`,
   $ reearth vis project delete 01hq... --permanent`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			prompt := fmt.Sprintf("Move project %s to the trash?", id)
 			if permanent {
 				prompt = fmt.Sprintf("Permanently delete project %s? This cannot be undone.", id)
@@ -454,7 +488,6 @@ unless --yes is passed.`,
 			if err != nil {
 				return err
 			}
-			query := projectQuery(cmd, f)
 			if permanent {
 				if query == nil {
 					query = url.Values{}
@@ -493,12 +526,16 @@ changes nothing.`,
   $ reearth vis project restore 01hq...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			c, err := newClient(cmd.Context(), f)
 			if err != nil {
 				return err
 			}
 			var pr project
-			if err := c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/restore", projectQuery(cmd, f), nil, &pr); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/restore", query, nil, &pr); err != nil {
 				return err
 			}
 			f.IO.Success("Restored project %s", pr.Name)
@@ -551,6 +588,9 @@ which means not published. Asks for confirmation unless --yes is passed.`,
 		Example: `  $ reearth vis project unpublish 01hq...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			if _, err := projectQuery(cmd, f, id); err != nil {
+				return err
+			}
 			if err := f.Confirm(fmt.Sprintf("Unpublish project %s? Its published URL stops working.", id)); err != nil {
 				return err
 			}
@@ -579,6 +619,10 @@ func publishProject(cmd *cobra.Command, f *core.Factory, args []string, status, 
 	if err != nil {
 		return err
 	}
+	query, err := projectQuery(cmd, f, id)
+	if err != nil {
+		return err
+	}
 	c, err := newClient(cmd.Context(), f)
 	if err != nil {
 		return err
@@ -591,7 +635,7 @@ func publishProject(cmd *cobra.Command, f *core.Factory, args []string, status, 
 		f.IO.StartProgress("Publishing…")
 	}
 	var res publishResult
-	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/publish", projectQuery(cmd, f), body, &res)
+	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/publish", query, body, &res)
 	f.IO.StopProgress()
 	if err != nil {
 		return err
@@ -636,6 +680,10 @@ take a while to build on the server.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			if out == "" {
 				out = id + ".zip"
 			}
@@ -644,8 +692,8 @@ take a while to build on the server.`,
 				return err
 			}
 			path := "/projects/" + url.PathEscape(id) + "/export"
-			if q := projectQuery(cmd, f); q != nil {
-				path += "?" + q.Encode()
+			if query != nil {
+				path += "?" + query.Encode()
 			}
 
 			if out == "-" {

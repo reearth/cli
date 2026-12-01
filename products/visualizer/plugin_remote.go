@@ -59,6 +59,10 @@ is removed.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, pid)
+			if err != nil {
+				return err
+			}
 
 			var (
 				body        *bytes.Reader
@@ -85,7 +89,7 @@ is removed.`,
 			}
 			f.IO.StartProgress("Uploading " + label + "…")
 			var pl plugin
-			err = c.do(cmd.Context(), http.MethodPost, pluginsPath(pid), projectQuery(cmd, f), body, contentType, &pl)
+			err = c.do(cmd.Context(), http.MethodPost, pluginsPath(pid), query, body, contentType, &pl)
 			f.IO.StopProgress()
 			if err != nil {
 				return err
@@ -125,12 +129,16 @@ is left out unless --all is passed.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, pid)
+			if err != nil {
+				return err
+			}
 			c, err := newClient(cmd.Context(), f)
 			if err != nil {
 				return err
 			}
 			var res pluginList
-			if err := c.doJSON(cmd.Context(), http.MethodGet, pluginsPath(pid), projectQuery(cmd, f), nil, &res); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodGet, pluginsPath(pid), query, nil, &res); err != nil {
 				return err
 			}
 			items := make([]plugin, 0, len(res.Items))
@@ -183,6 +191,10 @@ project is not used. Asks for confirmation unless --yes is passed.`,
 				return cmdutil.FlagErrorf("a project ID or alias is required: pass it with --project")
 			}
 			pid := projectID
+			query, err := projectQuery(cmd, f, pid)
+			if err != nil {
+				return err
+			}
 			if err := f.Confirm(fmt.Sprintf("Uninstall plugin %s from project %s?", args[0], pid)); err != nil {
 				return err
 			}
@@ -190,7 +202,7 @@ project is not used. Asks for confirmation unless --yes is passed.`,
 			if err != nil {
 				return err
 			}
-			if err := c.doJSON(cmd.Context(), http.MethodDelete, pluginsPath(pid)+"/"+url.PathEscape(args[0]), projectQuery(cmd, f), nil, nil); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodDelete, pluginsPath(pid)+"/"+url.PathEscape(args[0]), query, nil, nil); err != nil {
 				return err
 			}
 			p, err := f.Printer()

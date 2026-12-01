@@ -140,11 +140,13 @@ func jsonBody(t *testing.T, r request) map[string]any {
 
 func TestProjectEditSendsOnlyChangedFields(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"PATCH /projects/p1": func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, projectJSON("p1", "New")) },
+		"PATCH /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, projectJSON("01hqp100000000000000000000", "New"))
+		},
 	})
 	setup(t, api, nil)
 
-	if r := run(t, "vis", "project", "edit", "p1", "--name", "New", "--starred=false"); r.code != 0 {
+	if r := run(t, "vis", "project", "edit", "01hqp100000000000000000000", "--name", "New", "--starred=false"); r.code != 0 {
 		t.Fatalf("%+v", r)
 	}
 	body := jsonBody(t, api.reqs()[0])
@@ -153,7 +155,7 @@ func TestProjectEditSendsOnlyChangedFields(t *testing.T) {
 	}
 
 	// Nothing to change is a usage error, without a request.
-	if r := run(t, "vis", "project", "edit", "p1"); r.code != cmdutil.ExitUsage {
+	if r := run(t, "vis", "project", "edit", "01hqp100000000000000000000"); r.code != cmdutil.ExitUsage {
 		t.Fatalf("%+v", r)
 	}
 	if n := len(api.reqs()); n != 1 {
@@ -196,22 +198,22 @@ func TestProjectCreateAndProjectFromEnv(t *testing.T) {
 
 func TestDestructiveCommandsNeedYes(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"DELETE /projects/p1": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
-		"POST /projects/p1/publish": func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, 200, map[string]any{"project": projectJSON("p1", "A")})
+		"DELETE /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+		"POST /projects/01hqp100000000000000000000/publish": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, map[string]any{"project": projectJSON("01hqp100000000000000000000", "A")})
 		},
-		"POST /projects/p1/story/publish": func(w http.ResponseWriter, _ *http.Request) {
+		"POST /projects/01hqp100000000000000000000/story/publish": func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, 200, map[string]any{"story": map[string]any{"id": "s1", "title": "Default", "updatedAt": "2026-10-01T00:00:00Z"}})
 		},
-		"DELETE /projects/p1/plugins/pl1": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+		"DELETE /projects/01hqp100000000000000000000/plugins/pl1": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
 	})
 	setup(t, api, nil)
 
 	for _, args := range [][]string{
-		{"vis", "project", "delete", "p1"},
-		{"vis", "project", "unpublish", "p1"},
-		{"vis", "story", "unpublish", "p1"},
-		{"vis", "plugin", "uninstall", "pl1", "-p", "p1"},
+		{"vis", "project", "delete", "01hqp100000000000000000000"},
+		{"vis", "project", "unpublish", "01hqp100000000000000000000"},
+		{"vis", "story", "unpublish", "01hqp100000000000000000000"},
+		{"vis", "plugin", "uninstall", "pl1", "-p", "01hqp100000000000000000000"},
 	} {
 		// Without a terminal to ask on, the command needs --yes.
 		r := run(t, args...)
@@ -223,10 +225,10 @@ func TestDestructiveCommandsNeedYes(t *testing.T) {
 		}
 	}
 	for _, args := range [][]string{
-		{"vis", "project", "delete", "p1", "--yes"},
-		{"vis", "project", "unpublish", "p1", "--yes"},
-		{"vis", "story", "unpublish", "p1", "--yes"},
-		{"vis", "plugin", "uninstall", "pl1", "-p", "p1", "--yes"},
+		{"vis", "project", "delete", "01hqp100000000000000000000", "--yes"},
+		{"vis", "project", "unpublish", "01hqp100000000000000000000", "--yes"},
+		{"vis", "story", "unpublish", "01hqp100000000000000000000", "--yes"},
+		{"vis", "plugin", "uninstall", "pl1", "-p", "01hqp100000000000000000000", "--yes"},
 	} {
 		if r := run(t, args...); r.code != 0 {
 			t.Fatalf("%v: %+v", args, r)
@@ -287,39 +289,41 @@ func TestProjectImportRejectsNonPositiveTimeout(t *testing.T) {
 
 func TestProjectFlag(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"GET /projects/p1":    func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, projectJSON("p1", "A")) },
-		"DELETE /projects/p1": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+		"GET /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, projectJSON("01hqp100000000000000000000", "A"))
+		},
+		"DELETE /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
 	})
 	setup(t, api, envvar.Map{"REEARTH_VISUALIZER_PROJECT": "p9"})
 
 	for _, args := range [][]string{
-		{"vis", "project", "view", "--project", "p1"},
-		{"vis", "project", "delete", "-p", "p1", "--yes"},
-		{"vis", "project", "delete", "p1", "--project", "p1", "--yes"},
+		{"vis", "project", "view", "--project", "01hqp100000000000000000000"},
+		{"vis", "project", "delete", "-p", "01hqp100000000000000000000", "--yes"},
+		{"vis", "project", "delete", "01hqp100000000000000000000", "--project", "01hqp100000000000000000000", "--yes"},
 	} {
 		if r := run(t, args...); r.code != 0 {
 			t.Fatalf("%v: %+v", args, r)
 		}
 	}
-	if r := run(t, "vis", "project", "delete", "p1", "--project", "p2", "--yes"); r.code != cmdutil.ExitUsage {
+	if r := run(t, "vis", "project", "delete", "01hqp100000000000000000000", "--project", "p2", "--yes"); r.code != cmdutil.ExitUsage {
 		t.Fatalf("argument and --project differ: %+v", r)
 	}
 	got := api.reqs()
-	if len(got) != 3 || got[0].Path != "/projects/p1" || got[1].Path != "/projects/p1" || got[2].Path != "/projects/p1" {
+	if len(got) != 3 || got[0].Path != "/projects/01hqp100000000000000000000" || got[1].Path != "/projects/01hqp100000000000000000000" || got[2].Path != "/projects/01hqp100000000000000000000" {
 		t.Fatalf("requests: %+v", got)
 	}
 }
 
 func TestProjectDeletePermanent(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"DELETE /projects/p1": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+		"DELETE /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
 	})
 	setup(t, api, nil)
 
-	if r := run(t, "vis", "project", "delete", "p1", "--yes"); r.code != 0 || !strings.Contains(r.errOut, "trash") {
+	if r := run(t, "vis", "project", "delete", "01hqp100000000000000000000", "--yes"); r.code != 0 || !strings.Contains(r.errOut, "trash") {
 		t.Fatalf("delete: %+v", r)
 	}
-	if r := run(t, "vis", "project", "delete", "p1", "--permanent", "--yes"); r.code != 0 || !strings.Contains(r.errOut, "Permanently deleted") {
+	if r := run(t, "vis", "project", "delete", "01hqp100000000000000000000", "--permanent", "--yes"); r.code != 0 || !strings.Contains(r.errOut, "Permanently deleted") {
 		t.Fatalf("delete --permanent: %+v", r)
 	}
 	got := api.reqs()
@@ -336,7 +340,9 @@ func TestAPIErrorsMapToExitCodes(t *testing.T) {
 		"GET /projects/forbidden": apiError(403, "permission_denied", "permission denied"),
 		"GET /projects/broken":    func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusBadGateway) },
 	})
-	setup(t, api, nil)
+	// The IDs here are not project IDs, so they are sent as aliases, which
+	// need a workspace.
+	setup(t, api, envvar.Map{"REEARTH_VISUALIZER_WORKSPACE": "w1"})
 
 	for id, want := range map[string]int{
 		"missing":   cmdutil.ExitNotFound,
@@ -362,11 +368,11 @@ func TestAPIErrorsMapToExitCodes(t *testing.T) {
 
 func TestPublishPrintsURL(t *testing.T) {
 	publish := func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 200, map[string]any{"project": projectJSON("p1", "A"), "url": "https://a.example.com"})
+		writeJSON(w, 200, map[string]any{"project": projectJSON("01hqp100000000000000000000", "A"), "url": "https://a.example.com"})
 	}
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"POST /projects/p1/publish": publish,
-		"POST /projects/p1/story/publish": func(w http.ResponseWriter, _ *http.Request) {
+		"POST /projects/01hqp100000000000000000000/publish": publish,
+		"POST /projects/01hqp100000000000000000000/story/publish": func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, 200, map[string]any{
 				"story": map[string]any{"id": "s1", "title": "Default", "updatedAt": "2026-10-01T00:00:00Z"},
 				"url":   "https://s.example.com",
@@ -376,13 +382,13 @@ func TestPublishPrintsURL(t *testing.T) {
 	setup(t, api, nil)
 
 	// Only the URL goes to stdout, so it can be captured.
-	if r := run(t, "vis", "project", "publish", "p1"); r.code != 0 || r.out != "https://a.example.com\n" {
+	if r := run(t, "vis", "project", "publish", "01hqp100000000000000000000"); r.code != 0 || r.out != "https://a.example.com\n" {
 		t.Fatalf("%+v", r)
 	}
-	if r := run(t, "vis", "project", "publish", "p1", "--index", "--alias", "parks"); r.code != 0 {
+	if r := run(t, "vis", "project", "publish", "01hqp100000000000000000000", "--index", "--alias", "parks"); r.code != 0 {
 		t.Fatalf("%+v", r)
 	}
-	if r := run(t, "vis", "story", "publish", "p1"); r.code != 0 || r.out != "https://s.example.com\n" {
+	if r := run(t, "vis", "story", "publish", "01hqp100000000000000000000"); r.code != 0 || r.out != "https://s.example.com\n" {
 		t.Fatalf("%+v", r)
 	}
 	got := api.reqs()
@@ -400,43 +406,43 @@ func TestPublishPrintsURL(t *testing.T) {
 func TestProjectExport(t *testing.T) {
 	zipData := []byte("PK\x03\x04 a zip")
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"GET /projects/p1/export": func(w http.ResponseWriter, _ *http.Request) {
+		"GET /projects/01hqp100000000000000000000/export": func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "application/zip")
 			_, _ = w.Write(zipData)
 		},
-		"GET /projects/gone/export": apiError(404, "not_found", "project not found"),
+		"GET /projects/01hqg000000000000000000000/export": apiError(404, "not_found", "project not found"),
 	})
 	setup(t, api, nil)
 
-	want, _ := filepath.Abs("p1.zip")
-	if r := run(t, "vis", "project", "export", "p1"); r.code != 0 || r.out != want+"\n" || !strings.Contains(r.errOut, want) {
+	want, _ := filepath.Abs("01hqp100000000000000000000.zip")
+	if r := run(t, "vis", "project", "export", "01hqp100000000000000000000"); r.code != 0 || r.out != want+"\n" || !strings.Contains(r.errOut, want) {
 		t.Fatalf("%+v", r)
 	}
-	if b, _ := os.ReadFile("p1.zip"); !bytes.Equal(b, zipData) {
-		t.Fatalf("p1.zip = %q", b)
+	if b, _ := os.ReadFile("01hqp100000000000000000000.zip"); !bytes.Equal(b, zipData) {
+		t.Fatalf("01hqp100000000000000000000.zip = %q", b)
 	}
 	if runtime.GOOS != "windows" {
-		if fi, err := os.Stat("p1.zip"); err != nil || fi.Mode().Perm() != 0o644 {
-			t.Fatalf("p1.zip mode: %v %v", fi.Mode(), err)
+		if fi, err := os.Stat("01hqp100000000000000000000.zip"); err != nil || fi.Mode().Perm() != 0o644 {
+			t.Fatalf("01hqp100000000000000000000.zip mode: %v %v", fi.Mode(), err)
 		}
 	}
 
 	// An existing file is kept, without a request.
-	if r := run(t, "vis", "project", "export", "p1"); r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "--force") {
+	if r := run(t, "vis", "project", "export", "01hqp100000000000000000000"); r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "--force") {
 		t.Fatalf("%+v", r)
 	}
 	if n := len(api.reqs()); n != 1 {
 		t.Fatalf("made %d requests, want 1", n)
 	}
-	if r := run(t, "vis", "project", "export", "p1", "-o", "out/x.zip", "--force"); r.code != 0 {
+	if r := run(t, "vis", "project", "export", "01hqp100000000000000000000", "-o", "out/x.zip", "--force"); r.code != 0 {
 		t.Fatalf("%+v", r)
 	}
-	if r := run(t, "vis", "project", "export", "p1", "-o", "-"); r.code != 0 || r.out != string(zipData) {
+	if r := run(t, "vis", "project", "export", "01hqp100000000000000000000", "-o", "-"); r.code != 0 || r.out != string(zipData) {
 		t.Fatalf("stdout: %+v", r)
 	}
 
 	// A failed export leaves no file behind.
-	if r := run(t, "vis", "project", "export", "gone"); r.code != cmdutil.ExitNotFound {
+	if r := run(t, "vis", "project", "export", "01hqg000000000000000000000"); r.code != cmdutil.ExitNotFound {
 		t.Fatalf("%+v", r)
 	}
 	entries, _ := os.ReadDir(".")
@@ -682,10 +688,10 @@ func TestProjectImportSignedURL(t *testing.T) {
 
 func TestPluginPushAndList(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"POST /projects/p1/plugins": func(w http.ResponseWriter, _ *http.Request) {
+		"POST /projects/01hqp100000000000000000000/plugins": func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, 200, map[string]any{"id": "sc1~hello~1.0.0", "name": "hello", "version": "1.0.0", "system": false, "extensions": []any{}})
 		},
-		"GET /projects/p1/plugins": func(w http.ResponseWriter, _ *http.Request) {
+		"GET /projects/01hqp100000000000000000000/plugins": func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, 200, map[string]any{"items": []any{
 				map[string]any{"id": "reearth", "name": "Re:Earth", "version": "0.0.0", "system": true, "extensions": []any{}},
 				map[string]any{"id": "sc1~hello~1.0.0", "name": "hello", "version": "1.0.0", "system": false,
@@ -705,7 +711,7 @@ func TestPluginPushAndList(t *testing.T) {
 	if err := os.WriteFile(filepath.Join("hello", ".env"), []byte("SECRET=1"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if r := run(t, "vis", "plugin", "push", "--dir", "hello", "-p", "p1"); r.code != 0 || r.out != "sc1~hello~1.0.0\n" {
+	if r := run(t, "vis", "plugin", "push", "--dir", "hello", "-p", "01hqp100000000000000000000"); r.code != 0 || r.out != "sc1~hello~1.0.0\n" {
 		t.Fatalf("push: %+v", r)
 	}
 	req := api.reqs()[0]
@@ -724,18 +730,18 @@ func TestPluginPushAndList(t *testing.T) {
 		t.Fatalf("zip entries: %v", names)
 	}
 
-	if r := run(t, "vis", "plugin", "push", "--url", "https://github.com/owner/hello", "-p", "p1"); r.code != 0 {
+	if r := run(t, "vis", "plugin", "push", "--url", "https://github.com/owner/hello", "-p", "01hqp100000000000000000000"); r.code != 0 {
 		t.Fatalf("push --url: %+v", r)
 	}
 	if b := jsonBody(t, api.reqs()[1]); b["url"] != "https://github.com/owner/hello" {
 		t.Fatalf("push --url body: %v", b)
 	}
 	for _, u := range []string{"https://example.com/p.zip", "https://github.com/owner", "ftp://github.com/owner/hello", "http://github.com/owner/hello"} {
-		if r := run(t, "vis", "plugin", "push", "--url", u, "-p", "p1"); r.code != cmdutil.ExitUsage {
+		if r := run(t, "vis", "plugin", "push", "--url", u, "-p", "01hqp100000000000000000000"); r.code != cmdutil.ExitUsage {
 			t.Fatalf("push --url %s: %+v", u, r)
 		}
 	}
-	if r := run(t, "vis", "plugin", "push", "--dir", "hello", "--url", "https://github.com/owner/hello", "-p", "p1"); r.code != cmdutil.ExitUsage {
+	if r := run(t, "vis", "plugin", "push", "--dir", "hello", "--url", "https://github.com/owner/hello", "-p", "01hqp100000000000000000000"); r.code != cmdutil.ExitUsage {
 		t.Fatalf("push --dir --url: %+v", r)
 	}
 	if n := len(api.reqs()); n != 2 {
@@ -743,25 +749,27 @@ func TestPluginPushAndList(t *testing.T) {
 	}
 
 	// The built-in plugin is hidden unless --all is passed.
-	if r := run(t, "vis", "plugin", "list", "-p", "p1", "--jq", "[.[].id]"); strings.TrimSpace(r.out) != `["sc1~hello~1.0.0"]` {
+	if r := run(t, "vis", "plugin", "list", "-p", "01hqp100000000000000000000", "--jq", "[.[].id]"); strings.TrimSpace(r.out) != `["sc1~hello~1.0.0"]` {
 		t.Fatalf("list: %+v", r)
 	}
-	if r := run(t, "vis", "plugin", "list", "-p", "p1", "--all", "--jq", "length"); strings.TrimSpace(r.out) != "2" {
+	if r := run(t, "vis", "plugin", "list", "-p", "01hqp100000000000000000000", "--all", "--jq", "length"); strings.TrimSpace(r.out) != "2" {
 		t.Fatalf("list --all: %+v", r)
 	}
 }
 
 func TestProjectViewWeb(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"GET /projects/p1": func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, projectJSON("p1", "A")) },
+		"GET /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, projectJSON("01hqp100000000000000000000", "A"))
+		},
 	})
 	setup(t, api, envvar.Map{"REEARTH_VISUALIZER_WEB_URL": "http://localhost:3000/"})
-	if r := run(t, "vis", "project", "view", "p1", "--web"); r.code != 0 || r.out != "http://localhost:3000/scene/sc1/map\n" {
+	if r := run(t, "vis", "project", "view", "01hqp100000000000000000000", "--web"); r.code != 0 || r.out != "http://localhost:3000/scene/sc1/map\n" {
 		t.Fatalf("%+v", r)
 	}
 
 	setup(t, api, nil)
-	if r := run(t, "vis", "project", "view", "p1", "--web"); r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "REEARTH_VISUALIZER_WEB_URL") {
+	if r := run(t, "vis", "project", "view", "01hqp100000000000000000000", "--web"); r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "REEARTH_VISUALIZER_WEB_URL") {
 		t.Fatalf("no web URL: %+v", r)
 	}
 }
@@ -770,6 +778,22 @@ func TestHumanBytes(t *testing.T) {
 	for n, want := range map[int64]string{0: "0 B", 1023: "1023 B", 1024: "1.0 KB", 1536: "1.5 KB", 16 << 20: "16.0 MB", 1 << 50: "1.0 PB"} {
 		if got := humanBytes(n); got != want {
 			t.Errorf("humanBytes(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
+func TestIsProjectID(t *testing.T) {
+	for s, want := range map[string]bool{
+		"01m8r139hgq5mcdf6awcd9wxwx": true,
+		"01M8R139HGQ5MCDF6AWCD9WXWX": true,
+		"81m8r139hgq5mcdf6awcd9wxwx": false, // a ULID starts with 0-7
+		"01m8r139hgq5mcdf6awcd9wxwi": false, // i is not in the alphabet
+		"01m8r139hgq5mcdf6awcd9wxw":  false,
+		"city-parks":                 false,
+		"":                           false,
+	} {
+		if got := isProjectID(s); got != want {
+			t.Errorf("isProjectID(%q) = %v, want %v", s, got, want)
 		}
 	}
 }

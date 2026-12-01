@@ -93,7 +93,7 @@ func projectJSON(id, name string) map[string]any {
 
 func TestProjectListWorkspaceResolution(t *testing.T) {
 	list := func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 200, map[string]any{"items": []any{projectJSON("p1", "Parks")}, "totalCount": 1})
+		writeJSON(w, 200, map[string]any{"items": []any{projectJSON("01hqp100000000000000000000", "Parks")}, "totalCount": 1})
 	}
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
 		"GET /workspaces/ws-env/projects":  list,
@@ -103,7 +103,7 @@ func TestProjectListWorkspaceResolution(t *testing.T) {
 
 	setupAPI(t, api, envvar.Map{"REEARTH_VISUALIZER_WORKSPACE": "ws-env"})
 	r := run(t, "vis", "project", "list")
-	if r.code != 0 || !strings.HasPrefix(r.out, "p1\tParks\tprivate\t") {
+	if r.code != 0 || !strings.HasPrefix(r.out, "01hqp100000000000000000000\tParks\tprivate\t") {
 		t.Fatalf("env workspace: %+v", r)
 	}
 	if r := run(t, "vis", "project", "list", "-w", "ws-flag"); r.code != 0 {
@@ -141,7 +141,7 @@ func TestProjectListAllFollowsCursor(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
 		"GET /workspaces/ws1/projects": func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Query().Get("cursor") == "" {
-				writeJSON(w, 200, map[string]any{"items": []any{projectJSON("p1", "A")}, "totalCount": 2, "nextCursor": "c1"})
+				writeJSON(w, 200, map[string]any{"items": []any{projectJSON("01hqp100000000000000000000", "A")}, "totalCount": 2, "nextCursor": "c1"})
 				return
 			}
 			writeJSON(w, 200, map[string]any{"items": []any{projectJSON("p2", "B")}, "totalCount": 2})
@@ -149,7 +149,7 @@ func TestProjectListAllFollowsCursor(t *testing.T) {
 	})
 	setupAPI(t, api, envvar.Map{"REEARTH_VISUALIZER_WORKSPACE": "ws1"})
 	r := run(t, "vis", "project", "list", "--all", "--jq", "[.[].id]")
-	if r.code != 0 || strings.TrimSpace(r.out) != `["p1","p2"]` {
+	if r.code != 0 || strings.TrimSpace(r.out) != `["01hqp100000000000000000000","p2"]` {
 		t.Fatalf("%+v", r)
 	}
 	if q := api.reqs()[1].Query; !strings.Contains(q, "cursor=c1") {
@@ -210,18 +210,18 @@ func TestProjectListAPIErrorsMapToExitCodes(t *testing.T) {
 func TestProjectPublishStatusLabel(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
 		"GET /workspaces/ws1/projects": func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, 200, map[string]any{"items": []any{projectJSON("p1", "Parks")}, "totalCount": 1})
+			writeJSON(w, 200, map[string]any{"items": []any{projectJSON("01hqp100000000000000000000", "Parks")}, "totalCount": 1})
 		},
-		"GET /projects/p1": func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, 200, projectJSON("p1", "Parks"))
+		"GET /projects/01hqp100000000000000000000": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, projectJSON("01hqp100000000000000000000", "Parks"))
 		},
 	})
 	setupAPI(t, api, envvar.Map{"REEARTH_VISUALIZER_WORKSPACE": "ws1"})
 
-	if r := runTTY(t, "\n", "vis", "project", "view", "p1"); r.code != 0 || !strings.Contains(r.out, "private (unpublished)") {
+	if r := runTTY(t, "\n", "vis", "project", "view", "01hqp100000000000000000000"); r.code != 0 || !strings.Contains(r.out, "private (unpublished)") {
 		t.Fatalf("view terminal: %+v", r)
 	}
-	if r := run(t, "vis", "project", "view", "p1"); r.code != 0 || strings.Contains(r.out, "unpublished") || !strings.Contains(r.out, "private") {
+	if r := run(t, "vis", "project", "view", "01hqp100000000000000000000"); r.code != 0 || strings.Contains(r.out, "unpublished") || !strings.Contains(r.out, "private") {
 		t.Fatalf("view piped: %+v", r)
 	}
 	if r := runTTY(t, "\n", "vis", "project", "list"); r.code != 0 || !strings.Contains(r.out, "private (unpublished)") {
@@ -237,7 +237,12 @@ func TestProjectPublishStatusLabel(t *testing.T) {
 
 func TestProjectCommandsSendWorkspace(t *testing.T) {
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
-		"GET /projects/city-parks":         func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, projectJSON("p1", "Parks")) },
+		"GET /projects/city-parks": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, projectJSON("01hqp100000000000000000000", "Parks"))
+		},
+		"GET /projects/01hqzzzzzzzzzzzzzzzzzzzzzz": func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(w, 200, projectJSON("01hqzzzzzzzzzzzzzzzzzzzzzz", "Parks"))
+		},
 		"DELETE /projects/city-parks":      func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
 		"GET /projects/city-parks/plugins": func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]any{"items": []any{}}) },
 	})
@@ -245,7 +250,7 @@ func TestProjectCommandsSendWorkspace(t *testing.T) {
 	setupAPI(t, api, nil)
 	for _, args := range [][]string{
 		{"vis", "project", "view", "city-parks", "-w", "my-team"},
-		{"vis", "project", "view", "city-parks"},
+		{"vis", "project", "view", "01hqzzzzzzzzzzzzzzzzzzzzzz"},
 		{"vis", "project", "delete", "city-parks", "-w", "my-team", "--permanent", "--yes"},
 		{"vis", "plugin", "list", "-p", "city-parks", "-w", "my-team"},
 	} {
@@ -267,5 +272,34 @@ func TestProjectCommandsSendWorkspace(t *testing.T) {
 		if got[i].Query != q {
 			t.Errorf("request %d (%s %s): query %q, want %q", i, got[i].Method, got[i].Path, got[i].Query, q)
 		}
+	}
+}
+
+// A project alias is only unique within its workspace, so without one the
+// command stops before any request, and before asking for confirmation.
+func TestProjectAliasNeedsWorkspace(t *testing.T) {
+	api := newFakeAPI(t, map[string]http.HandlerFunc{})
+	setupAPI(t, api, nil)
+	for _, args := range [][]string{
+		{"vis", "project", "view", "city-parks"},
+		{"vis", "project", "edit", "city-parks", "--name", "x"},
+		{"vis", "project", "delete", "city-parks"},
+		{"vis", "project", "restore", "city-parks"},
+		{"vis", "project", "publish", "city-parks"},
+		{"vis", "project", "unpublish", "city-parks"},
+		{"vis", "project", "export", "city-parks", "-o", "-"},
+		{"vis", "story", "publish", "city-parks"},
+		{"vis", "story", "unpublish", "city-parks"},
+		{"vis", "plugin", "list", "-p", "city-parks"},
+		{"vis", "plugin", "uninstall", "some-plugin", "-p", "city-parks"},
+	} {
+		r := run(t, args...)
+		if r.code != 2 || !strings.Contains(r.errOut, `"city-parks" is a project alias, which needs a workspace`) ||
+			!strings.Contains(r.errOut, "--workspace") {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	if got := api.reqs(); len(got) != 0 {
+		t.Fatalf("made requests: %+v", got)
 	}
 }
