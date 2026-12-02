@@ -41,7 +41,7 @@ Tell the user these steps; you cannot do them through an API.
 {
   "id": "<event id>",
   "type": "item.publish",
-  "timestamp": "2026-12-01T02:33:57.895Z",
+  "timestamp": "...",
   "data": {
     "item": { "id": "...", "modelId": "...", "fields": [{ "id": "...", "key": "name", "type": "text", "value": "Central Park" }], "createdAt": "...", "updatedAt": "..." },
     "model": { "id": "...", "key": "parks", "name": "Parks", "projectId": "...", "schemaId": "..." },
