@@ -33,8 +33,8 @@ func newCmdStory(f *core.Factory) *cobra.Command {
 		Long: `Publish and unpublish a project's story.
 
 A project has one story, which is published separately from the project's
-map, with its own alias and URL. Story commands take the project ID, read
-like the project commands: the argument or --project,
+map, with its own alias and URL. Story commands take the project ID or
+alias, read like the project commands: the argument or --project,
 REEARTH_VISUALIZER_PROJECT, then visualizer.project in .reearth.yaml.
 unpublish only takes the argument or --project.`,
 	}
@@ -46,7 +46,7 @@ func newCmdStoryPublish(f *core.Factory) *cobra.Command {
 	var alias string
 	var index bool
 	cmd := &cobra.Command{
-		Use:   "publish [project-id]",
+		Use:   "publish [project]",
 		Short: "Publish a project's story and print its URL",
 		Long: `Publish a project's story, or update it with the latest changes, and print
 its published URL.
@@ -75,7 +75,7 @@ time gets "s-<story-id>".`,
 
 func newCmdStoryUnpublish(f *core.Factory) *cobra.Command {
 	return &cobra.Command{
-		Use:   "unpublish <project-id>",
+		Use:   "unpublish <project>",
 		Short: "Take a project's published story offline",
 		Long: `Take a project's published story offline. Its alias is kept, so publishing
 it again brings back the same URL. Its status becomes "private", which means
@@ -83,6 +83,9 @@ not published. Asks for confirmation unless --yes is passed.`,
 		Example: `  $ reearth vis story unpublish 01hq...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			if _, err := projectQuery(cmd, f, id); err != nil {
+				return err
+			}
 			if err := f.Confirm(fmt.Sprintf("Unpublish the story of project %s? Its published URL stops working.", id)); err != nil {
 				return err
 			}
@@ -93,6 +96,10 @@ not published. Asks for confirmation unless --yes is passed.`,
 
 func publishStory(cmd *cobra.Command, f *core.Factory, args []string, status, alias string) error {
 	id, err := resolveProject(f, args)
+	if err != nil {
+		return err
+	}
+	query, err := projectQuery(cmd, f, id)
 	if err != nil {
 		return err
 	}
@@ -108,7 +115,7 @@ func publishStory(cmd *cobra.Command, f *core.Factory, args []string, status, al
 		f.IO.StartProgress("Publishing the story…")
 	}
 	var res storyPublishResult
-	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/story/publish", nil, body, &res)
+	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/story/publish", query, body, &res)
 	f.IO.StopProgress()
 	if err != nil {
 		return err

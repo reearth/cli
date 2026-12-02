@@ -26,7 +26,10 @@ A project belongs to a workspace and has one scene, where layers, widgets and
 installed plugins live. Commands that take a project ID read it from the
 argument or --project, then REEARTH_VISUALIZER_PROJECT, then
 visualizer.project in .reearth.yaml. delete, restore and unpublish only take
-the argument or --project.`,
+the argument or --project.
+
+A project alias works in place of the ID when a workspace is also given,
+with --workspace, REEARTH_VISUALIZER_WORKSPACE or .reearth.yaml.`,
 	}
 	cmd.AddCommand(
 		newCmdProjectList(f),
@@ -43,7 +46,7 @@ the argument or --project.`,
 	return cmd
 }
 
-const workspaceUsage = "Workspace ID (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+const workspaceUsage = "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
 
 // resolveWorkspace returns the workspace from the flag, REEARTH_VISUALIZER_WORKSPACE,
 // visualizer.workspace or workspace in .reearth.yaml, or the account's default.
@@ -60,6 +63,41 @@ func resolveWorkspace(f *core.Factory, flagValue string) (string, error) {
 	return "", cmdutil.NoInputError("a workspace", "--workspace or set REEARTH_VISUALIZER_WORKSPACE")
 }
 
+// projectQuery returns the query for a /projects/{project} call: the resolved
+// workspace as ?workspace=, or nil when none is set. A project alias is only
+// unique within its workspace, so an alias without a workspace is an error
+// here rather than a request the server would reject.
+func projectQuery(cmd *cobra.Command, f *core.Factory, project string) (url.Values, error) {
+	flagValue, _ := cmd.Flags().GetString("workspace")
+	ws, err := resolveWorkspace(f, flagValue)
+	if err != nil || ws == "" {
+		if isProjectID(project) {
+			return nil, nil
+		}
+		return nil, &cmdutil.Error{
+			Exit:    cmdutil.ExitUsage,
+			Code:    "input_required",
+			Message: fmt.Sprintf("%q is a project alias, which needs a workspace", project),
+			Hint:    "pass --workspace or set REEARTH_VISUALIZER_WORKSPACE, or use the project ID",
+		}
+	}
+	return url.Values{"workspace": {ws}}, nil
+}
+
+// isProjectID reports whether s parses as a project ID (a ULID), the same
+// test the server uses before it falls back to an alias.
+func isProjectID(s string) bool {
+	if len(s) != 26 || s[0] < '0' || s[0] > '7' {
+		return false
+	}
+	for _, r := range strings.ToLower(s) {
+		if !strings.ContainsRune("0123456789abcdefghjkmnpqrstvwxyz", r) {
+			return false
+		}
+	}
+	return true
+}
+
 // resolveProject returns the project ID from args, REEARTH_VISUALIZER_PROJECT
 // or visualizer.project in .reearth.yaml.
 func resolveProject(f *core.Factory, args []string) (string, error) {
@@ -70,23 +108,24 @@ func resolveProject(f *core.Factory, args []string) (string, error) {
 	if id := f.ProjectValue(Product{}, "project", arg); id != "" {
 		return id, nil
 	}
-	return "", cmdutil.NoInputError("a project ID", "<project-id> or set REEARTH_VISUALIZER_PROJECT")
+	return "", cmdutil.NoInputError("a project ID or alias", "<project> or set REEARTH_VISUALIZER_PROJECT")
 }
 
 func withProjectFlag(cmd *cobra.Command, required bool) *cobra.Command {
 	var project string
-	cmd.Flags().StringVarP(&project, "project", "p", "", "Project ID, instead of the argument")
+	cmd.Flags().StringVarP(&project, "project", "p", "", "Project ID or alias, instead of the argument")
+	cmd.Flags().StringP("workspace", "w", "", workspaceUsage)
 	cmd.Args = cobra.MaximumNArgs(1)
 	run := cmd.RunE
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if project != "" {
 			if len(args) > 0 && args[0] != project {
-				return cmdutil.FlagErrorf("pass the project ID as an argument or with --project, not both")
+				return cmdutil.FlagErrorf("pass the project as an argument or with --project, not both")
 			}
 			args = []string{project}
 		}
 		if required && len(args) == 0 {
-			return cmdutil.FlagErrorf("a project ID is required: pass it as an argument or with --project")
+			return cmdutil.FlagErrorf("a project ID or alias is required: pass it as an argument or with --project")
 		}
 		return run(cmd, args)
 	}
@@ -202,7 +241,7 @@ Projects in the trash are left out unless --deleted is set. --keyword and
 func newCmdProjectView(f *core.Factory) *cobra.Command {
 	var web bool
 	cmd := &cobra.Command{
-		Use:   "view [project-id]",
+		Use:   "view [project]",
 		Short: "Show one project",
 		Long: `Show one project. With --web, open it in the Visualizer editor instead
 and print the editor URL.
@@ -212,10 +251,15 @@ visualizer.web_url in .reearth.yaml. When a coding agent runs the command,
 the URL is printed but no browser is opened.`,
 		Example: `  $ reearth vis project view 01hq...
   $ reearth vis project view 01hq... --web
-  $ reearth vis project view 01hq... --json=sceneId`,
+  $ reearth vis project view 01hq... --json=sceneId
+  $ reearth vis project view city-parks --workspace my-team`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := resolveProject(f, args)
+			if err != nil {
+				return err
+			}
+			query, err := projectQuery(cmd, f, id)
 			if err != nil {
 				return err
 			}
@@ -231,7 +275,7 @@ the URL is printed but no browser is opened.`,
 				return err
 			}
 			var pr project
-			if err := c.doJSON(cmd.Context(), http.MethodGet, "/projects/"+url.PathEscape(id), nil, nil, &pr); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodGet, "/projects/"+url.PathEscape(id), query, nil, &pr); err != nil {
 				return err
 			}
 			if !web {
@@ -359,7 +403,7 @@ func newCmdProjectEdit(f *core.Factory) *cobra.Command {
 	var name, description string
 	var starred, archived bool
 	cmd := &cobra.Command{
-		Use:   "edit [project-id]",
+		Use:   "edit [project]",
 		Short: "Change a project's name, description, starred or archived state",
 		Long: `Change a project's name, description, starred or archived state.
 Only the flags you pass are changed.`,
@@ -391,12 +435,16 @@ Only the flags you pass are changed.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			c, err := newClient(cmd.Context(), f)
 			if err != nil {
 				return err
 			}
 			var pr project
-			if err := c.doJSON(cmd.Context(), http.MethodPatch, "/projects/"+url.PathEscape(id), nil, body, &pr); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodPatch, "/projects/"+url.PathEscape(id), query, body, &pr); err != nil {
 				return err
 			}
 			f.IO.Success("Updated project %s", pr.Name)
@@ -414,7 +462,7 @@ Only the flags you pass are changed.`,
 func newCmdProjectDelete(f *core.Factory) *cobra.Command {
 	var permanent bool
 	cmd := &cobra.Command{
-		Use:   "delete <project-id>",
+		Use:   "delete <project>",
 		Short: "Move a project to the trash, or delete it permanently",
 		Long: `Move a project to the trash. It can be restored with "project restore"
 until the trash is emptied. With --permanent, a project that is already in
@@ -425,6 +473,10 @@ unless --yes is passed.`,
   $ reearth vis project delete 01hq... --permanent`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			prompt := fmt.Sprintf("Move project %s to the trash?", id)
 			if permanent {
 				prompt = fmt.Sprintf("Permanently delete project %s? This cannot be undone.", id)
@@ -436,9 +488,11 @@ unless --yes is passed.`,
 			if err != nil {
 				return err
 			}
-			var query url.Values
 			if permanent {
-				query = url.Values{"permanent": {"true"}}
+				if query == nil {
+					query = url.Values{}
+				}
+				query.Set("permanent", "true")
 			}
 			if err := c.doJSON(cmd.Context(), http.MethodDelete, "/projects/"+url.PathEscape(id), query, nil, nil); err != nil {
 				return err
@@ -463,7 +517,7 @@ unless --yes is passed.`,
 
 func newCmdProjectRestore(f *core.Factory) *cobra.Command {
 	return &cobra.Command{
-		Use:   "restore <project-id>",
+		Use:   "restore <project>",
 		Short: "Restore a project from the trash",
 		Long: `Move a project out of the trash. Find the IDs of projects in the trash
 with "project list --deleted". Restoring a project that is not in the trash
@@ -472,12 +526,16 @@ changes nothing.`,
   $ reearth vis project restore 01hq...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			c, err := newClient(cmd.Context(), f)
 			if err != nil {
 				return err
 			}
 			var pr project
-			if err := c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/restore", nil, nil, &pr); err != nil {
+			if err := c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/restore", query, nil, &pr); err != nil {
 				return err
 			}
 			f.IO.Success("Restored project %s", pr.Name)
@@ -490,7 +548,7 @@ func newCmdProjectPublish(f *core.Factory) *cobra.Command {
 	var alias string
 	var index bool
 	cmd := &cobra.Command{
-		Use:   "publish [project-id]",
+		Use:   "publish [project]",
 		Short: "Publish a project and print its URL",
 		Long: `Publish a project, or update its published site with the latest changes,
 and print the published URL.
@@ -522,7 +580,7 @@ when omitted; a project published for the first time gets "c-<scene-id>".`,
 
 func newCmdProjectUnpublish(f *core.Factory) *cobra.Command {
 	return &cobra.Command{
-		Use:   "unpublish <project-id>",
+		Use:   "unpublish <project>",
 		Short: "Take a published project offline",
 		Long: `Take a published project offline. Its published alias is kept, so
 publishing it again brings back the same URL. Its status becomes "private",
@@ -530,6 +588,9 @@ which means not published. Asks for confirmation unless --yes is passed.`,
 		Example: `  $ reearth vis project unpublish 01hq...`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
+			if _, err := projectQuery(cmd, f, id); err != nil {
+				return err
+			}
 			if err := f.Confirm(fmt.Sprintf("Unpublish project %s? Its published URL stops working.", id)); err != nil {
 				return err
 			}
@@ -558,6 +619,10 @@ func publishProject(cmd *cobra.Command, f *core.Factory, args []string, status, 
 	if err != nil {
 		return err
 	}
+	query, err := projectQuery(cmd, f, id)
+	if err != nil {
+		return err
+	}
 	c, err := newClient(cmd.Context(), f)
 	if err != nil {
 		return err
@@ -570,7 +635,7 @@ func publishProject(cmd *cobra.Command, f *core.Factory, args []string, status, 
 		f.IO.StartProgress("Publishing…")
 	}
 	var res publishResult
-	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/publish", nil, body, &res)
+	err = c.doJSON(cmd.Context(), http.MethodPost, "/projects/"+url.PathEscape(id)+"/publish", query, body, &res)
 	f.IO.StopProgress()
 	if err != nil {
 		return err
@@ -598,7 +663,7 @@ func newCmdProjectExport(f *core.Factory) *cobra.Command {
 	var out string
 	var force bool
 	cmd := &cobra.Command{
-		Use:   "export [project-id]",
+		Use:   "export [project]",
 		Short: "Download a project as a zip",
 		Long: `Download a project as a zip: the same file the web app exports, with the
 project, its scene, plugins and assets. It can be imported again.
@@ -615,6 +680,10 @@ take a while to build on the server.`,
 			if err != nil {
 				return err
 			}
+			query, err := projectQuery(cmd, f, id)
+			if err != nil {
+				return err
+			}
 			if out == "" {
 				out = id + ".zip"
 			}
@@ -623,6 +692,9 @@ take a while to build on the server.`,
 				return err
 			}
 			path := "/projects/" + url.PathEscape(id) + "/export"
+			if query != nil {
+				path += "?" + query.Encode()
+			}
 
 			if out == "-" {
 				f.IO.StartProgress("Exporting…")
