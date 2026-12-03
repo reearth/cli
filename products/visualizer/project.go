@@ -208,14 +208,14 @@ Projects in the trash are left out unless --deleted is set. --keyword and
 					return nil
 				}
 				cs := f.IO.Color()
-				t := p.Table("ID", "NAME", "PUBLISH STATUS", "UPDATED")
+				t := p.Table("ID", "ALIAS", "NAME", "PUBLISH STATUS", "UPDATED")
 				for _, pr := range res.Items {
-					// Full IDs: they are what view, edit and delete take.
+					// Full IDs and aliases: they are what view, edit and delete take.
 					status := pr.PublishmentStatus
 					if p.IsHuman() {
 						status = publishStatusLabel(status)
 					}
-					t.Row(pr.ID, pr.Name, status, output.Cell{Text: p.Time(pr.UpdatedAt), Style: cs.Dim})
+					t.Row(pr.ID, pr.Alias, pr.Name, status, output.Cell{Text: p.Time(pr.UpdatedAt), Style: cs.Dim})
 				}
 				if err := t.Render(); err != nil {
 					return err
