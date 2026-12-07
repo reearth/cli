@@ -319,6 +319,32 @@ func TestItemCreateSendsFields(t *testing.T) {
 	}
 }
 
+func TestItemCreateNamesInvalidFields(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"POST /api/ws1/projects/proj/models/parks/items": func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			writeJSON(w, map[string]any{"error": "validation failed", "details": []any{
+				map[string]any{"field": "location", "code": "INVALID_GEO_STRUCTURE", "detail": "not a GeoJSON geometry"},
+				map[string]any{"field": "title[1]", "code": "UNIQUE_VIOLATION"},
+			}})
+		},
+		"PATCH /api/ws1/projects/proj/models/parks/items/it1": func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, `{"error":"invalid field"}`, http.StatusBadRequest)
+		},
+	})
+	setup(t, api, nil)
+	r := run(t, "cms", "item", "create", "-m", "parks", "-k", "location", "-t", "geometry", "-v", "x")
+	want := "validation failed: location: INVALID_GEO_STRUCTURE (not a GeoJSON geometry); title[1]: UNIQUE_VIOLATION"
+	if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, want) {
+		t.Fatalf("create: %+v", r)
+	}
+	// A 400 without details keeps the whole response in the message.
+	r = run(t, "cms", "item", "update", "it1", "-m", "parks", "-k", "title", "-t", "text", "-v", "x", "--yes")
+	if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "invalid field") {
+		t.Fatalf("update: %+v", r)
+	}
+}
+
 func TestItemUnpublish(t *testing.T) {
 	api := newFakeServer(t, map[string]http.HandlerFunc{
 		"POST /api/ws1/projects/proj/models/parks/items/it1/unpublish":  reply(item),
