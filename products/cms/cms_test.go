@@ -319,6 +319,32 @@ func TestItemCreateSendsFields(t *testing.T) {
 	}
 }
 
+func TestItemUnpublish(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"POST /api/ws1/projects/proj/models/parks/items/it1/unpublish":  reply(item),
+		"POST /api/ws1/projects/proj/models/parks/items/gone/unpublish": status(http.StatusNotFound),
+	})
+	setup(t, api, nil)
+
+	if r := run(t, "cms", "item", "unpublish", "it1", "-m", "parks"); r.code == 0 {
+		t.Fatalf("unpublished without confirmation: %+v", r)
+	}
+	if r := run(t, "cms", "item", "unpublish", "it1", "-m", "parks", "--yes", "--json=id"); r.code != 0 || !strings.Contains(r.out, `"id": "it1"`) {
+		t.Fatalf("unpublish: %+v", r)
+	}
+	if r := run(t, "cms", "item", "unpublish", "gone", "-m", "parks", "--yes"); r.code != cmdutil.ExitNotFound {
+		t.Fatalf("not found: %+v", r)
+	}
+	if n := len(api.requests()); n != 2 {
+		t.Fatalf("made %d requests, want 2", n)
+	}
+
+	setup(t, api, envvar.Map{"REEARTH_CMS_SAFE_MODE": "true"})
+	if r := run(t, "cms", "item", "unpublish", "it1", "-m", "parks", "--yes"); r.code == 0 || !strings.Contains(r.errOut, "safe mode") {
+		t.Fatalf("safe mode: %+v", r)
+	}
+}
+
 func TestSafeModeRefusesUpdateAndDelete(t *testing.T) {
 	api := newFakeServer(t, map[string]http.HandlerFunc{
 		"PATCH /api/ws1/projects/proj/models/m1/items/it1":  reply(item),
