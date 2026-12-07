@@ -93,7 +93,9 @@ func projectJSON(id, name string) map[string]any {
 
 func TestProjectListWorkspaceResolution(t *testing.T) {
 	list := func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 200, map[string]any{"items": []any{projectJSON("01hqp100000000000000000000", "Parks")}, "totalCount": 1})
+		pr := projectJSON("01hqp100000000000000000000", "Parks")
+		pr["alias"] = "city-parks"
+		writeJSON(w, 200, map[string]any{"items": []any{pr}, "totalCount": 1})
 	}
 	api := newFakeAPI(t, map[string]http.HandlerFunc{
 		"GET /workspaces/ws-env/projects":  list,
@@ -103,7 +105,7 @@ func TestProjectListWorkspaceResolution(t *testing.T) {
 
 	setupAPI(t, api, envvar.Map{"REEARTH_VISUALIZER_WORKSPACE": "ws-env"})
 	r := run(t, "vis", "project", "list")
-	if r.code != 0 || !strings.HasPrefix(r.out, "01hqp100000000000000000000\tParks\tprivate\t") {
+	if r.code != 0 || !strings.HasPrefix(r.out, "01hqp100000000000000000000\tcity-parks\tParks\tprivate\t") {
 		t.Fatalf("env workspace: %+v", r)
 	}
 	if r := run(t, "vis", "project", "list", "-w", "ws-flag"); r.code != 0 {
