@@ -7,7 +7,7 @@ require (
 	github.com/gofrs/flock v0.13.1
 	github.com/itchyny/gojq v0.12.19
 	github.com/mattn/go-runewidth v0.0.30
-	github.com/reearth/reearth-cms-api/go v1.0.0
+	github.com/reearth/reearth-cms-api/go v1.1.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.0.10
 	github.com/zalando/go-keyring v0.2.8
