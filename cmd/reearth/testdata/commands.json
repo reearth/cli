@@ -789,7 +789,7 @@
   {
     "path": "reearth cms item",
     "usage": "reearth cms item [flags]",
-    "short": "List, show, create, update, delete and publish items",
+    "short": "List, show, create, update, delete, publish and unpublish items",
     "runnable": false
   },
   {
@@ -995,6 +995,20 @@
     "path": "reearth cms item publish",
     "usage": "reearth cms item publish \u003citem-id\u003e [flags]",
     "short": "Publish an item",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms item unpublish",
+    "usage": "reearth cms item unpublish \u003citem-id\u003e [flags]",
+    "short": "Unpublish an item",
     "runnable": true,
     "flags": [
       {

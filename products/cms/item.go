@@ -17,8 +17,9 @@ import (
 func newCmdItem(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "item",
-		Short: "List, show, create, update, delete and publish items",
-		Long: `List, show, create, update, delete and publish the items of a model.
+		Short: "List, show, create, update, delete, publish and unpublish items",
+		Long: `List, show, create, update, delete, publish and unpublish the items of a
+model.
 
 A model is given by its ID or key with -m; commands on one item need it too,
 as the API reaches an item through its model. Field values
@@ -26,11 +27,12 @@ are given as -k <key> -t <type> -v <value>, repeated once per field, and
 metadata fields as -K, -T and -V. Values are sent as strings. For the
 field types and the values they take, see ` + "`reearth docs search \"CMS フィールド\"`" + `.
 
-update, delete and publish ask for confirmation unless --yes is passed, and
-are refused in safe mode (see ` + "`reearth cms --help`" + `).`,
+update, delete, publish and unpublish ask for confirmation unless --yes is
+passed, and are refused in safe mode (see ` + "`reearth cms --help`" + `).`,
 	}
 	cmd.AddCommand(newCmdItemList(f, o), newCmdItemGet(f, o), newCmdItemCreate(f, o),
-		newCmdItemUpdate(f, o), newCmdItemDelete(f, o), newCmdItemPublish(f, o))
+		newCmdItemUpdate(f, o), newCmdItemDelete(f, o), newCmdItemPublish(f, o),
+		newCmdItemUnpublish(f, o))
 	return cmd
 }
 
@@ -345,41 +347,69 @@ func newCmdItemDelete(f *core.Factory, o *globalOptions) *cobra.Command {
 }
 
 func newCmdItemPublish(f *core.Factory, o *globalOptions) *cobra.Command {
+	return newCmdItemPublishing(f, o, false)
+}
+
+func newCmdItemUnpublish(f *core.Factory, o *globalOptions) *cobra.Command {
+	return newCmdItemPublishing(f, o, true)
+}
+
+// newCmdItemPublishing builds "item publish" and "item unpublish", which
+// differ only in the endpoint they call and the words they print.
+func newCmdItemPublishing(f *core.Factory, o *globalOptions, unpublish bool) *cobra.Command {
+	verb, Verb, ing, done := "publish", "Publish", "Publishing", "Published"
+	long := "Publish the latest version of an item, so the public API serves it."
+	if unpublish {
+		verb, Verb, ing, done = "unpublish", "Unpublish", "Unpublishing", "Unpublished"
+		long = "Unpublish an item, so the public API no longer serves it."
+	}
 	var model string
 	cmd := &cobra.Command{
-		Use:   "publish <item-id>",
-		Short: "Publish an item",
-		Long:  "Publish the latest version of an item, so the public API serves it.",
-		Example: `  $ reearth cms item publish 01j... -m parks
-  $ reearth cms item publish 01j... -m parks --yes`,
+		Use:   verb + " <item-id>",
+		Short: Verb + " an item",
+		Long:  long,
+		Example: fmt.Sprintf(`  $ reearth cms item %[1]s 01j... -m parks
+  $ reearth cms item %[1]s 01j... -m parks --yes`, verb),
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := args[0]
-			if err := checkSafeMode(f, "item publish"); err != nil {
+			if err := checkSafeMode(f, "item "+verb); err != nil {
 				return err
 			}
 			c, err := o.api(cmd.Context(), f, true)
 			if err != nil {
 				return err
 			}
-			if err := f.Confirm(fmt.Sprintf("Publish item %s?", id)); err != nil {
+			if err := f.Confirm(fmt.Sprintf("%s item %s?", Verb, id)); err != nil {
 				return err
 			}
-			f.IO.StartProgress("Publishing the item…")
-			res, err := c.ItemPublishWithResponse(cmd.Context(), c.ws, c.project, model, id, &cmsoapi.ItemPublishParams{})
+			f.IO.StartProgress(ing + " the item…")
+			var code int
+			var body []byte
+			if unpublish {
+				res, rerr := c.ItemUnpublishWithResponse(cmd.Context(), c.ws, c.project, model, id, &cmsoapi.ItemUnpublishParams{})
+				if err = rerr; err == nil {
+					code, body = res.StatusCode(), res.Body
+				}
+			} else {
+				res, rerr := c.ItemPublishWithResponse(cmd.Context(), c.ws, c.project, model, id, &cmsoapi.ItemPublishParams{})
+				if err = rerr; err == nil {
+					code, body = res.StatusCode(), res.Body
+				}
+			}
 			f.IO.StopProgress()
 			what := "item " + id
 			if err != nil {
 				return apiError(err, what)
 			}
-			if err := checkStatus(res.StatusCode(), res.Body, what); err != nil {
+			if err := checkStatus(code, body, what); err != nil {
 				return err
 			}
 			var it cmsapi.Item
-			if err := json.Unmarshal(res.Body, &it); err != nil {
+			if err := json.Unmarshal(body, &it); err != nil {
 				return unexpectedResponse(what)
 			}
-			f.IO.Success("Published item %s", id)
+			f.IO.Success("%s item %s", done, id)
 			return printItem(f, &it)
 		},
 	}

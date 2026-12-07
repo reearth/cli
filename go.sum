@@ -32,8 +32,8 @@ github.com/mattn/go-runewidth v0.0.30/go.mod h1:3qAiGCV4Koz/yuveO58qUefmUTRm8r0I
 github.com/oapi-codegen/runtime v1.1.1 h1:EXLHh0DXIJnWhdRPN2w4MXAzFyE4CskzhNLUmtpMYro=
 github.com/oapi-codegen/runtime v1.1.1/go.mod h1:SK9X900oXmPWilYR5/WKPzt3Kqxn/uS/+lbpREv+eCg=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
-github.com/reearth/reearth-cms-api/go v1.0.0 h1:6DEaJKzxzQ82iEPZB3RyHkvOKQRHZaFTk5zz0yTrSDo=
-github.com/reearth/reearth-cms-api/go v1.0.0/go.mod h1:cCLCXiJ8JzvkzvrSVZ1hDmL7uePWwn4g6eRESSgbqDI=
+github.com/reearth/reearth-cms-api/go v1.1.0 h1:mj+feLYbKFJhEjXlPcervlHqN+v+OugfjzgYM/3YhBs=
+github.com/reearth/reearth-cms-api/go v1.1.0/go.mod h1:cCLCXiJ8JzvkzvrSVZ1hDmL7uePWwn4g6eRESSgbqDI=
 github.com/russross/blackfriday/v2 v2.1.0/go.mod h1:+Rmxgy9KzJVeS9/2gXHxylqXiyQDYRxCVz55jmeOWTM=
 github.com/samber/lo v1.47.0 h1:z7RynLwP5nbyRscyvcD043DWYoOcYRv3mV8lBeqOCLc=
 github.com/samber/lo v1.47.0/go.mod h1:RmDH9Ct32Qy3gduHQuKJ3gW1fMHAnE/fAzQuf6He5cU=

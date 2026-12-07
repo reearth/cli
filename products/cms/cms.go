@@ -43,9 +43,9 @@ all but project list a project. Pass -w and -p, or set REEARTH_CMS_WORKSPACE
 and REEARTH_CMS_PROJECT, or cms.workspace and cms.project in .reearth.yaml.
 Without them, the workspace is the account's default.
 
-Safe mode refuses item update, item delete and item publish. Turn it on with
-REEARTH_CMS_SAFE_MODE=true or "cms: {safe_mode: true}" in .reearth.yaml, for
-example in a directory where agents work.`,
+Safe mode refuses item update, item delete, item publish and item unpublish.
+Turn it on with REEARTH_CMS_SAFE_MODE=true or "cms: {safe_mode: true}" in
+.reearth.yaml, for example in a directory where agents work.`,
 	}
 	fl := cmd.PersistentFlags()
 	fl.StringVarP(&o.project, "project", "p", "", "Project ID or alias (default: REEARTH_CMS_PROJECT, then .reearth.yaml)")

@@ -2,6 +2,7 @@ package cms
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -140,7 +141,7 @@ func checkStatus(code int, body []byte, what string) error {
 	if msg == "" {
 		msg = http.StatusText(code)
 	}
-	return statusError(code, fmt.Errorf("code=%d, %s", code, msg), what)
+	return statusError(code, fmt.Errorf("code=%d, %s", code, msg), body, what)
 }
 
 // unexpectedResponse reports a successful response the generated client
@@ -204,21 +205,29 @@ func (t contentLengthTransport) RoundTrip(req *http.Request) (*http.Response, er
 // other than 404 only in its message ("failed to request: code=401, ...").
 var reStatus = regexp.MustCompile(`code=(\d{3})`)
 
+// reBody finds the response body in an SDK error ("..., body={...}").
+var reBody = regexp.MustCompile(`(?s)body=(.*)$`)
+
 // apiError gives SDK errors the CLI's error codes and exit codes.
 func apiError(err error, what string) error {
 	if errors.Is(err, cmsapi.ErrNotFound) {
-		return statusError(http.StatusNotFound, err, what)
+		return statusError(http.StatusNotFound, err, nil, what)
 	}
 	var code int
 	if m := reStatus.FindStringSubmatch(err.Error()); m != nil {
 		code, _ = strconv.Atoi(m[1])
 	}
-	return statusError(code, err, what)
+	var body []byte
+	if m := reBody.FindStringSubmatch(err.Error()); m != nil {
+		body = []byte(m[1])
+	}
+	return statusError(code, err, body, what)
 }
 
 // statusError gives a failed request, by its HTTP status (0 when there was
-// none), the CLI's error codes and exit codes.
-func statusError(code int, err error, what string) error {
+// none), the CLI's error codes and exit codes. body is the response body,
+// if any; a 400 that lists the fields that failed validation names them.
+func statusError(code int, err error, body []byte, what string) error {
 	switch code {
 	case http.StatusNotFound:
 		return cmdutil.NotFoundf("%s not found", what)
@@ -227,12 +236,43 @@ func statusError(code int, err error, what string) error {
 			Message: fmt.Sprintf("the CMS API rejected the credentials for %s", what),
 			Hint:    "check that the account can access it, sign in again with `reearth login`, or check the integration token"}
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
+		msg := fmt.Sprintf("the CMS API refused the request for %s: %v", what, err)
+		if d := validationDetails(body); d != "" {
+			msg = fmt.Sprintf("the CMS API refused the request for %s: %s", what, d)
+		}
 		return &cmdutil.Error{Exit: cmdutil.ExitUsage, Code: "cms.invalid_input", Err: err,
-			Message: fmt.Sprintf("the CMS API refused the request for %s: %v", what, err),
+			Message: msg,
 			Hint:    "check the field keys, types and values against the model's schema"}
 	}
 	return &cmdutil.Error{Exit: cmdutil.ExitError, Code: "cms.request_failed", Err: err,
 		Message: fmt.Sprintf("%s: %v", what, err)}
+}
+
+// validationDetails reads a FieldValidationError body, which the CMS API
+// returns for a 400 on item create, item update and model import, as
+// "<error>: <field>: <code> (<detail>); ...". It returns "" when the body
+// names no fields.
+func validationDetails(body []byte) string {
+	var v cmsoapi.FieldValidationError
+	if json.Unmarshal(body, &v) != nil || v.Details == nil || len(*v.Details) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(*v.Details))
+	for _, d := range *v.Details {
+		s := d.Code
+		if d.Field != nil && *d.Field != "" {
+			s = *d.Field + ": " + s
+		}
+		if d.Detail != nil && *d.Detail != "" {
+			s += " (" + *d.Detail + ")"
+		}
+		parts = append(parts, s)
+	}
+	msg := strings.Join(parts, "; ")
+	if v.Error != "" {
+		msg = v.Error + ": " + msg
+	}
+	return msg
 }
 
 // checkSafeMode refuses action when safe mode is on.

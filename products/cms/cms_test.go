@@ -319,6 +319,58 @@ func TestItemCreateSendsFields(t *testing.T) {
 	}
 }
 
+func TestItemCreateNamesInvalidFields(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"POST /api/ws1/projects/proj/models/parks/items": func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			writeJSON(w, map[string]any{"error": "validation failed", "details": []any{
+				map[string]any{"field": "location", "code": "INVALID_GEO_STRUCTURE", "detail": "not a GeoJSON geometry"},
+				map[string]any{"field": "title[1]", "code": "UNIQUE_VIOLATION"},
+			}})
+		},
+		"PATCH /api/ws1/projects/proj/models/parks/items/it1": func(w http.ResponseWriter, _ *http.Request) {
+			http.Error(w, `{"error":"invalid field"}`, http.StatusBadRequest)
+		},
+	})
+	setup(t, api, nil)
+	r := run(t, "cms", "item", "create", "-m", "parks", "-k", "location", "-t", "geometry", "-v", "x")
+	want := "validation failed: location: INVALID_GEO_STRUCTURE (not a GeoJSON geometry); title[1]: UNIQUE_VIOLATION"
+	if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, want) {
+		t.Fatalf("create: %+v", r)
+	}
+	// A 400 without details keeps the whole response in the message.
+	r = run(t, "cms", "item", "update", "it1", "-m", "parks", "-k", "title", "-t", "text", "-v", "x", "--yes")
+	if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "invalid field") {
+		t.Fatalf("update: %+v", r)
+	}
+}
+
+func TestItemUnpublish(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"POST /api/ws1/projects/proj/models/parks/items/it1/unpublish":  reply(item),
+		"POST /api/ws1/projects/proj/models/parks/items/gone/unpublish": status(http.StatusNotFound),
+	})
+	setup(t, api, nil)
+
+	if r := run(t, "cms", "item", "unpublish", "it1", "-m", "parks"); r.code == 0 {
+		t.Fatalf("unpublished without confirmation: %+v", r)
+	}
+	if r := run(t, "cms", "item", "unpublish", "it1", "-m", "parks", "--yes", "--json=id"); r.code != 0 || !strings.Contains(r.out, `"id": "it1"`) {
+		t.Fatalf("unpublish: %+v", r)
+	}
+	if r := run(t, "cms", "item", "unpublish", "gone", "-m", "parks", "--yes"); r.code != cmdutil.ExitNotFound {
+		t.Fatalf("not found: %+v", r)
+	}
+	if n := len(api.requests()); n != 2 {
+		t.Fatalf("made %d requests, want 2", n)
+	}
+
+	setup(t, api, envvar.Map{"REEARTH_CMS_SAFE_MODE": "true"})
+	if r := run(t, "cms", "item", "unpublish", "it1", "-m", "parks", "--yes"); r.code == 0 || !strings.Contains(r.errOut, "safe mode") {
+		t.Fatalf("safe mode: %+v", r)
+	}
+}
+
 func TestSafeModeRefusesUpdateAndDelete(t *testing.T) {
 	api := newFakeServer(t, map[string]http.HandlerFunc{
 		"PATCH /api/ws1/projects/proj/models/m1/items/it1":  reply(item),
