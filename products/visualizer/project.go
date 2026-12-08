@@ -24,12 +24,12 @@ func newCmdProject(f *core.Factory) *cobra.Command {
 
 A project belongs to a workspace and has one scene, where layers, widgets and
 installed plugins live. Commands that take a project ID read it from the
-argument or --project, then REEARTH_VISUALIZER_PROJECT, then
-visualizer.project in .reearth.yaml. delete, restore and unpublish only take
-the argument or --project.
+argument or --project, then REEARTH_VISUALIZER_PROJECT, visualizer.project
+in .reearth.yaml, then the project saved with `+"`reearth vis set project`"+`.
+delete, restore and unpublish only take the argument or --project.
 
 A project alias works in place of the ID when a workspace is also given,
-with --workspace, REEARTH_VISUALIZER_WORKSPACE or .reearth.yaml.`,
+with --workspace or any of the sources in `+"`reearth vis --help`"+`.`,
 	}
 	cmd.AddCommand(
 		newCmdProjectList(f),
@@ -46,21 +46,18 @@ with --workspace, REEARTH_VISUALIZER_WORKSPACE or .reearth.yaml.`,
 	return cmd
 }
 
-const workspaceUsage = "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+const workspaceUsage = "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
 
-// resolveWorkspace returns the workspace from the flag, REEARTH_VISUALIZER_WORKSPACE,
-// visualizer.workspace or workspace in .reearth.yaml, or the account's default.
+// resolveWorkspace returns the workspace from the flag, then as
+// core.Factory.ResolveDefault finds it.
 func resolveWorkspace(f *core.Factory, flagValue string) (string, error) {
-	if ws := f.ProjectValue(Product{}, "workspace", flagValue); ws != "" {
-		return ws, nil
+	if flagValue != "" {
+		return flagValue, nil
 	}
-	if proj := f.OptionalProject(); proj != nil && proj.Workspace != "" {
-		return proj.Workspace, nil
+	if d := f.ResolveDefault(Product{}, "workspace"); d.Value != "" {
+		return d.Value, nil
 	}
-	if r, err := f.Account(); err == nil && r.Account != nil && r.Account.Workspace != "" {
-		return r.Account.Workspace, nil
-	}
-	return "", cmdutil.NoInputError("a workspace", "--workspace or set REEARTH_VISUALIZER_WORKSPACE")
+	return "", cmdutil.NoInputError("a workspace", "--workspace, or save one with `reearth vis set workspace <id>`")
 }
 
 // projectQuery returns the query for a /projects/{project} call: the resolved
@@ -78,7 +75,7 @@ func projectQuery(cmd *cobra.Command, f *core.Factory, project string) (url.Valu
 			Exit:    cmdutil.ExitUsage,
 			Code:    "input_required",
 			Message: fmt.Sprintf("%q is a project alias, which needs a workspace", project),
-			Hint:    "pass --workspace or set REEARTH_VISUALIZER_WORKSPACE, or use the project ID",
+			Hint:    "pass --workspace or save one with `reearth vis set workspace <id>`, or use the project ID",
 		}
 	}
 	return url.Values{"workspace": {ws}}, nil
@@ -98,17 +95,16 @@ func isProjectID(s string) bool {
 	return true
 }
 
-// resolveProject returns the project ID from args, REEARTH_VISUALIZER_PROJECT
-// or visualizer.project in .reearth.yaml.
+// resolveProject returns the project ID or alias from args, then as
+// core.Factory.ResolveDefault finds it.
 func resolveProject(f *core.Factory, args []string) (string, error) {
-	arg := ""
-	if len(args) > 0 {
-		arg = args[0]
+	if len(args) > 0 && args[0] != "" {
+		return args[0], nil
 	}
-	if id := f.ProjectValue(Product{}, "project", arg); id != "" {
-		return id, nil
+	if d := f.ResolveDefault(Product{}, "project"); d.Value != "" {
+		return d.Value, nil
 	}
-	return "", cmdutil.NoInputError("a project ID or alias", "<project> or set REEARTH_VISUALIZER_PROJECT")
+	return "", cmdutil.NoInputError("a project ID or alias", "<project>, or save one with `reearth vis set project <id>`")
 }
 
 func withProjectFlag(cmd *cobra.Command, required bool) *cobra.Command {

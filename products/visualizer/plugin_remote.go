@@ -18,7 +18,7 @@ import (
 	"github.com/reearth/cli/sdk/output"
 )
 
-const projectUsage = "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+const projectUsage = "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, .reearth.yaml, then reearth vis set project)"
 
 func projectFromFlag(f *core.Factory, flagValue string) (string, error) {
 	if flagValue == "" {

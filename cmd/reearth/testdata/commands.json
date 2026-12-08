@@ -143,7 +143,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -168,7 +168,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -202,7 +202,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -242,7 +242,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -267,7 +267,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -287,7 +287,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -317,7 +317,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -337,7 +337,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -368,7 +368,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -393,7 +393,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -429,7 +429,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -449,7 +449,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -620,7 +620,7 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+        "usage": "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, .reearth.yaml, then reearth vis set project)"
       },
       {
         "name": "url",
@@ -631,7 +631,7 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -650,13 +650,13 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, then .reearth.yaml)"
+        "usage": "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, .reearth.yaml, then reearth vis set project)"
       },
       {
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
   },
@@ -676,9 +676,21 @@
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_VISUALIZER_WORKSPACE, .reearth.yaml, reearth vis set workspace, then the account's workspace)"
       }
     ]
+  },
+  {
+    "path": "reearth visualizer set",
+    "usage": "reearth visualizer set [\u003ckey\u003e \u003cvalue\u003e] [flags]",
+    "short": "Save a default, such as the workspace, or show the defaults",
+    "runnable": true
+  },
+  {
+    "path": "reearth visualizer unset",
+    "usage": "reearth visualizer unset \u003ckey\u003e [flags]",
+    "short": "Remove a default saved with set",
+    "runnable": true
   },
   {
     "path": "reearth cms",

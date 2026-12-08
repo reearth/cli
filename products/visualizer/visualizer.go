@@ -9,6 +9,7 @@ import (
 
 	"github.com/reearth/cli/sdk/auth"
 	"github.com/reearth/cli/sdk/core"
+	"github.com/reearth/cli/sdk/corecmd"
 )
 
 //go:embed templates
@@ -58,14 +59,20 @@ other environments, set REEARTH_VISUALIZER_BASE_URL or
 envs.<name>.products.visualizer.base_url in the config.
 
 The workspace comes from --workspace, REEARTH_VISUALIZER_WORKSPACE,
-.reearth.yaml, then the account's default. The project comes from the
-argument or --project, REEARTH_VISUALIZER_PROJECT, then visualizer.project in
-.reearth.yaml.
+visualizer.workspace or workspace in .reearth.yaml, the workspace saved with
+`+"`reearth vis set workspace`"+`, then the account's workspace. The project
+comes from the argument or --project, REEARTH_VISUALIZER_PROJECT,
+visualizer.project in .reearth.yaml, then the project saved with
+`+"`reearth vis set project`"+`. Run `+"`reearth vis set`"+` to see which are set.
 
 For the plugin API itself (reearth.ui, reearth.extension, ...), search the
 documentation: ` + "`reearth docs search \"プラグイン\"`" + `.`,
 	}
 	cmd.AddCommand(newCmdProject(f), newCmdStory(f), newCmdPlugin(f))
+	cmd.AddCommand(corecmd.NewCmdDefaults(f, p,
+		corecmd.DefaultKey{Name: "workspace", Description: "Workspace ID or alias for project, story and plugin commands"},
+		corecmd.DefaultKey{Name: "project", Description: "Project ID or alias for commands that take one (not delete, restore or unpublish)"},
+	)...)
 	return cmd
 }
 

@@ -35,8 +35,9 @@ func newCmdStory(f *core.Factory) *cobra.Command {
 A project has one story, which is published separately from the project's
 map, with its own alias and URL. Story commands take the project ID or
 alias, read like the project commands: the argument or --project,
-REEARTH_VISUALIZER_PROJECT, then visualizer.project in .reearth.yaml.
-unpublish only takes the argument or --project.`,
+REEARTH_VISUALIZER_PROJECT, visualizer.project in .reearth.yaml, then the
+project saved with `+"`reearth vis set project`"+`. unpublish only takes the
+argument or --project.`,
 	}
 	cmd.AddCommand(withProjectFlag(newCmdStoryPublish(f), false), withProjectFlag(newCmdStoryUnpublish(f), true))
 	return cmd

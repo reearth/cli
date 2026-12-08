@@ -56,6 +56,9 @@ type Account struct {
 	User    *User  `yaml:"user,omitempty" json:"user,omitempty"`
 	// Workspace is the default workspace ID for this account.
 	Workspace string `yaml:"workspace,omitempty" json:"workspace,omitempty"`
+	// Defaults holds per-product defaults saved with "<product> set", such
+	// as {"visualizer": {"workspace": "...", "project": "..."}}.
+	Defaults map[string]map[string]string `yaml:"defaults,omitempty" json:"defaults,omitempty"`
 	// InsecureStorage stores credentials in a plain file instead of the OS keyring.
 	InsecureStorage bool `yaml:"insecure_storage,omitempty" json:"insecure_storage,omitempty"`
 
