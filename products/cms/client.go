@@ -23,33 +23,39 @@ type globalOptions struct {
 	project, workspace string
 }
 
-// requireProject returns the project from -p, REEARTH_CMS_PROJECT or
-// .reearth.yaml.
+// requireProject returns the project from -p, then as defaultValue finds it.
 func (o *globalOptions) requireProject(f *core.Factory) (string, error) {
-	if p := f.ProjectValue(Product{}, "project", o.project); p != "" {
+	if o.project != "" {
+		return o.project, nil
+	}
+	if p := defaultValue(f, "project"); p != "" {
 		return p, nil
 	}
-	return "", cmdutil.NoInputError("a project", "-p or set REEARTH_CMS_PROJECT")
+	return "", cmdutil.NoInputError("a project", "-p, or save one with `reearth cms set project <id>`")
 }
 
-// requireWorkspace returns the workspace from -w, REEARTH_CMS_WORKSPACE,
-// cms.workspace or workspace in .reearth.yaml, or the account's default.
-// The account's default is skipped when REEARTH_CMS_TOKEN authenticates the
-// request instead of the account, so the two never come from different
-// principals.
+// requireWorkspace returns the workspace from -w, then as defaultValue finds it.
 func (o *globalOptions) requireWorkspace(f *core.Factory) (string, error) {
-	if ws := f.ProjectValue(Product{}, "workspace", o.workspace); ws != "" {
+	if o.workspace != "" {
+		return o.workspace, nil
+	}
+	if ws := defaultValue(f, "workspace"); ws != "" {
 		return ws, nil
 	}
-	if proj := f.OptionalProject(); proj != nil && proj.Workspace != "" {
-		return proj.Workspace, nil
+	return "", cmdutil.NoInputError("a workspace", "-w, or save one with `reearth cms set workspace <id>`")
+}
+
+// defaultValue returns a default as core.Factory.ResolveDefault finds it:
+// REEARTH_CMS_<KEY>, .reearth.yaml, "reearth cms set", then for the
+// workspace the account's. Values saved on the account are skipped when
+// REEARTH_CMS_TOKEN authenticates the request instead of the account, so the
+// token and the workspace or project never come from different principals.
+func defaultValue(f *core.Factory, key string) string {
+	d := f.ResolveDefault(Product{}, key)
+	if d.Account && envvar.Get(core.ProductEnv(Product{}, "TOKEN")) != "" {
+		return ""
 	}
-	if envvar.Get(core.ProductEnv(Product{}, "TOKEN")) == "" {
-		if r, err := f.Account(); err == nil && r.Account != nil && r.Account.Workspace != "" {
-			return r.Account.Workspace, nil
-		}
-	}
-	return "", cmdutil.NoInputError("a workspace", "-w or set REEARTH_CMS_WORKSPACE")
+	return d.Value
 }
 
 // client returns a CMS SDK client that calls the API through the

@@ -702,13 +702,13 @@
         "name": "project",
         "shorthand": "p",
         "type": "string",
-        "usage": "Project ID or alias (default: REEARTH_CMS_PROJECT, then .reearth.yaml)"
+        "usage": "Project ID or alias (default: REEARTH_CMS_PROJECT, .reearth.yaml, then reearth cms set project)"
       },
       {
         "name": "workspace",
         "shorthand": "w",
         "type": "string",
-        "usage": "Workspace ID or alias (default: REEARTH_CMS_WORKSPACE, .reearth.yaml, then the account's default)"
+        "usage": "Workspace ID or alias (default: REEARTH_CMS_WORKSPACE, .reearth.yaml, reearth cms set workspace, then the account's workspace)"
       }
     ]
   },
@@ -1375,6 +1375,18 @@
         "usage": "Comment text (required)"
       }
     ]
+  },
+  {
+    "path": "reearth cms set",
+    "usage": "reearth cms set [\u003ckey\u003e \u003cvalue\u003e] [flags]",
+    "short": "Save a default, such as the workspace, or show the defaults",
+    "runnable": true
+  },
+  {
+    "path": "reearth cms unset",
+    "usage": "reearth cms unset \u003ckey\u003e [flags]",
+    "short": "Remove a default saved with set",
+    "runnable": true
   },
   {
     "path": "reearth login",

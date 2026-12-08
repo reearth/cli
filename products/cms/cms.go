@@ -8,6 +8,7 @@ import (
 
 	"github.com/reearth/cli/sdk/auth"
 	"github.com/reearth/cli/sdk/core"
+	"github.com/reearth/cli/sdk/corecmd"
 )
 
 const defaultBaseURL = "https://api.cms.reearth.io"
@@ -39,11 +40,14 @@ search the documentation: ` + "`reearth docs search \"CMS フィールド\"`" + 
 Commands run as the account you signed in with (` + "`reearth login`" + `). An
 integration token also works: ` + "`reearth login --with-token --product cms`" + `, or
 REEARTH_CMS_TOKEN. Every command needs a workspace (an ID or its alias).
-Commands on models, fields, items, assets and comments also need a project; project
-get, update and delete take it as an argument. Pass -w and -p, or set
-REEARTH_CMS_WORKSPACE and REEARTH_CMS_PROJECT, or cms.workspace and
-cms.project in .reearth.yaml.
-Without them, the workspace is the account's default.
+Commands on models, fields, items, assets and comments also need a project;
+project get, update and delete take it as an argument. Pass -w and -p, or
+save them on the account with ` + "`reearth cms set workspace <id>`" + ` and
+` + "`reearth cms set project <id>`" + `. REEARTH_CMS_WORKSPACE and
+REEARTH_CMS_PROJECT, and cms.workspace and cms.project in .reearth.yaml, come
+before saved values; without any, the workspace is the account's. Run
+` + "`reearth cms set`" + ` to see which are set. With REEARTH_CMS_TOKEN, values
+saved on the account are not used.
 
 Safe mode refuses item update, item delete, item publish, item unpublish,
 and project, model and field update and delete.
@@ -51,8 +55,12 @@ Turn it on with REEARTH_CMS_SAFE_MODE=true or "cms: {safe_mode: true}" in
 .reearth.yaml, for example in a directory where agents work.`,
 	}
 	fl := cmd.PersistentFlags()
-	fl.StringVarP(&o.project, "project", "p", "", "Project ID or alias (default: REEARTH_CMS_PROJECT, then .reearth.yaml)")
-	fl.StringVarP(&o.workspace, "workspace", "w", "", "Workspace ID or alias (default: REEARTH_CMS_WORKSPACE, .reearth.yaml, then the account's default)")
+	fl.StringVarP(&o.project, "project", "p", "", "Project ID or alias (default: REEARTH_CMS_PROJECT, .reearth.yaml, then reearth cms set project)")
+	fl.StringVarP(&o.workspace, "workspace", "w", "", "Workspace ID or alias (default: REEARTH_CMS_WORKSPACE, .reearth.yaml, reearth cms set workspace, then the account's workspace)")
 	cmd.AddCommand(newCmdProject(f, o), newCmdModel(f, o), newCmdField(f, o), newCmdItem(f, o), newCmdAsset(f, o), newCmdComment(f, o))
+	cmd.AddCommand(corecmd.NewCmdDefaults(f, p,
+		corecmd.DefaultKey{Name: "workspace", Description: "Workspace ID or alias for every cms command"},
+		corecmd.DefaultKey{Name: "project", Description: "Project ID or alias for every cms command but project list and project create"},
+	)...)
 	return cmd
 }
