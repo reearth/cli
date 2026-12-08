@@ -140,3 +140,53 @@ func TestSetRefusesBadInput(t *testing.T) {
 		t.Fatalf("token account: %+v", r)
 	}
 }
+
+func TestSetIsIgnoredWithAProductToken(t *testing.T) {
+	api := newFakeAPI(t, nil)
+	// REEARTH_VISUALIZER_TOKEN authenticates instead of the account, so the
+	// workspace and project saved on the account are not used.
+	setupAccounts(t, api, envvar.Map{"REEARTH_VISUALIZER_TOKEN": "test-token"})
+	r := run(t, "vis", "set", "workspace", "ws-saved")
+	if r.code != 0 || !strings.Contains(r.errOut, "REEARTH_VISUALIZER_TOKEN is set, so values saved on the account are not used") {
+		t.Fatalf("set: %+v", r)
+	}
+	if r := run(t, "vis", "set", "project", "my-project"); r.code != 0 {
+		t.Fatalf("set project: %+v", r)
+	}
+	if r := run(t, "vis", "set"); r.code != 0 || r.out != "workspace\t\t\nproject\t\t\n" {
+		t.Fatalf("show: %+v", r)
+	}
+	if r := run(t, "vis", "project", "list"); r.code != cmdutil.ExitUsage {
+		t.Fatalf("list: %+v", r)
+	}
+	if r := run(t, "vis", "project", "view"); r.code != cmdutil.ExitUsage {
+		t.Fatalf("view: %+v", r)
+	}
+	if got := api.reqs(); len(got) != 0 {
+		t.Fatalf("requests: %+v", got)
+	}
+}
+
+func TestSavedProjectIsNotUsedWithAnotherWorkspace(t *testing.T) {
+	api := newFakeAPI(t, nil)
+	setupAccounts(t, api, nil)
+	for _, args := range [][]string{{"workspace", "ws-a"}, {"project", "parks"}} {
+		if r := run(t, append([]string{"vis", "set"}, args...)...); r.code != 0 {
+			t.Fatalf("set %v: %+v", args, r)
+		}
+	}
+	// "parks" is an alias in ws-a; ws-b may have its own "parks".
+	for _, args := range [][]string{
+		{"vis", "project", "view", "-w", "ws-b"},
+		{"vis", "plugin", "list", "-w", "ws-b"},
+		{"vis", "story", "publish", "-w", "ws-b"},
+	} {
+		r := run(t, args...)
+		if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "goes with the saved workspace, and the workspace comes from --workspace") {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	if got := api.reqs(); len(got) != 0 {
+		t.Fatalf("requests: %+v", got)
+	}
+}

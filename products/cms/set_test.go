@@ -9,6 +9,7 @@ import (
 
 	"github.com/reearth/cli/sdk/cmdutil"
 	"github.com/reearth/cli/sdk/envvar"
+	"github.com/reearth/cli/sdk/envvar/envvartest"
 )
 
 // setupAccount runs as the named token account "me" instead of
@@ -30,6 +31,26 @@ func setupAccount(t *testing.T, api *fakeServer, extra envvar.Map) {
 	if err := os.WriteFile(filepath.Join("config", "credentials.json"), []byte(`{"me":{"kind":"token","token":"account-token"}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// setupAccountKeep changes the environment like setupAccount but keeps the
+// config written so far, by running in the same directory.
+func setupAccountKeep(t *testing.T, api *fakeServer, extra envvar.Map) {
+	t.Helper()
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := envvar.Map{
+		"REEARTH_CONFIG_DIR":   filepath.Join(dir, "config"),
+		"REEARTH_CACHE_DIR":    filepath.Join(dir, "cache"),
+		"REEARTH_DATA_DIR":     filepath.Join(dir, "data"),
+		"REEARTH_CMS_BASE_URL": api.srv.URL,
+	}
+	for k, v := range extra {
+		env[k] = v
+	}
+	envvartest.Fake(t, env)
 }
 
 func TestSetSavesWorkspaceAndProject(t *testing.T) {
@@ -85,10 +106,15 @@ func TestSetIsIgnoredWithAToken(t *testing.T) {
 	// REEARTH_CMS_TOKEN authenticates instead of the account, so nothing
 	// saved on the account is used: neither its workspace nor the project.
 	setupAccount(t, api, envvar.Map{"REEARTH_CMS_TOKEN": "test-token"})
-	if r := run(t, "cms", "set", "project", "proj-saved"); r.code != 0 {
+	r := run(t, "cms", "set", "project", "proj-saved")
+	if r.code != 0 || !strings.Contains(r.errOut, "REEARTH_CMS_TOKEN is set, so values saved on the account are not used") {
 		t.Fatalf("set: %+v", r)
 	}
-	r := run(t, "cms", "model", "list", "-w", "ws1")
+	// set shows what commands use: neither the saved project nor the account's workspace.
+	if r := run(t, "cms", "set"); r.code != 0 || r.out != "workspace\t\t\nproject\t\t\n" {
+		t.Fatalf("show: %+v", r)
+	}
+	r = run(t, "cms", "model", "list", "-w", "ws1")
 	if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "project") {
 		t.Fatalf("project with a token: %+v", r)
 	}
@@ -98,5 +124,70 @@ func TestSetIsIgnoredWithAToken(t *testing.T) {
 	}
 	if got := api.requests(); len(got) != 0 {
 		t.Fatalf("requests: %+v", got)
+	}
+}
+
+func TestSavedProjectGoesWithTheSavedWorkspace(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"GET /api/{ws}/projects/{p}/models": reply(map[string]any{"models": []any{}}),
+	})
+	setupAccount(t, api, nil)
+	for _, args := range [][]string{{"workspace", "ws-saved"}, {"project", "proj-saved"}} {
+		if r := run(t, append([]string{"cms", "set"}, args...)...); r.code != 0 {
+			t.Fatalf("set %v: %+v", args, r)
+		}
+	}
+
+	// Another workspace from -w does not take the saved project with it.
+	r := run(t, "cms", "model", "list", "-w", "ws-other")
+	if r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "the saved project proj-saved goes with the saved workspace, and the workspace comes from --workspace") {
+		t.Fatalf("-w: %+v", r)
+	}
+	if got := api.requests(); len(got) != 0 {
+		t.Fatalf("requests: %+v", got)
+	}
+
+	// Nor does one from the environment; set shows that.
+	setupAccountKeep(t, api, envvar.Map{"REEARTH_CMS_WORKSPACE": "ws-env"})
+	if r := run(t, "cms", "model", "list"); r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "comes from REEARTH_CMS_WORKSPACE") {
+		t.Fatalf("env: %+v", r)
+	}
+	r = run(t, "cms", "set")
+	if r.code != 0 || r.out != "workspace\tws-env\tREEARTH_CMS_WORKSPACE\nproject\t\t\n" || !strings.Contains(r.errOut, "goes with the saved workspace") {
+		t.Fatalf("show: %+v", r)
+	}
+}
+
+func TestSetWorkspaceDropsTheProjectOfAnotherWorkspace(t *testing.T) {
+	setupAccount(t, newFakeServer(t, nil), nil)
+	for _, args := range [][]string{{"workspace", "ws-a"}, {"project", "proj-a"}, {"workspace", "ws-a"}} {
+		if r := run(t, append([]string{"cms", "set"}, args...)...); r.code != 0 {
+			t.Fatalf("set %v: %+v", args, r)
+		}
+	}
+	// The same workspace again keeps the project.
+	if r := run(t, "cms", "set"); r.out != "workspace\tws-a\taccount me\nproject\tproj-a\taccount me\n" {
+		t.Fatalf("same workspace: %+v", r)
+	}
+	r := run(t, "cms", "set", "workspace", "ws-b")
+	if r.code != 0 || !strings.Contains(r.errOut, "Unset the cms project proj-a, which was in the previous workspace") {
+		t.Fatalf("set ws-b: %+v", r)
+	}
+	if r := run(t, "cms", "set"); r.out != "workspace\tws-b\taccount me\nproject\t\t\n" {
+		t.Fatalf("after: %+v", r)
+	}
+}
+
+func TestATokenHintDoesNotSuggestSet(t *testing.T) {
+	setupAccount(t, newFakeServer(t, nil), envvar.Map{"REEARTH_CMS_TOKEN": "test-token"})
+	r := run(t, "cms", "model", "list", "-w", "ws1")
+	if r.code != cmdutil.ExitUsage || strings.Contains(r.errOut, "save one") ||
+		!strings.Contains(r.errOut, "pass -p (REEARTH_CMS_TOKEN is set, so values saved on the account are not used)") {
+		t.Fatalf("%+v", r)
+	}
+	// Without a token, the hint suggests set.
+	setupAccount(t, newFakeServer(t, nil), nil)
+	if r := run(t, "cms", "model", "list", "-w", "ws1"); !strings.Contains(r.errOut, "save one with `reearth cms set project <id>`") {
+		t.Fatalf("no token: %+v", r)
 	}
 }

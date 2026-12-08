@@ -15,7 +15,6 @@ import (
 
 	"github.com/reearth/cli/sdk/cmdutil"
 	"github.com/reearth/cli/sdk/core"
-	"github.com/reearth/cli/sdk/envvar"
 )
 
 // globalOptions holds the flags every cms command shares.
@@ -23,39 +22,30 @@ type globalOptions struct {
 	project, workspace string
 }
 
-// requireProject returns the project from -p, then as defaultValue finds it.
+// requireProject returns the project from -p, then as
+// core.Factory.ResolveProject finds it.
 func (o *globalOptions) requireProject(f *core.Factory) (string, error) {
 	if o.project != "" {
 		return o.project, nil
 	}
-	if p := defaultValue(f, "project"); p != "" {
-		return p, nil
+	d := f.ResolveProject(Product{}, o.workspace)
+	if d.Value != "" {
+		return d.Value, nil
 	}
-	return "", cmdutil.NoInputError("a project", "-p, or save one with `reearth cms set project <id>`")
+	return "", core.MissingDefault("a project", "-p", "reearth cms set project <id>", d)
 }
 
-// requireWorkspace returns the workspace from -w, then as defaultValue finds it.
+// requireWorkspace returns the workspace from -w, then as
+// core.Factory.ResolveDefault finds it.
 func (o *globalOptions) requireWorkspace(f *core.Factory) (string, error) {
 	if o.workspace != "" {
 		return o.workspace, nil
 	}
-	if ws := defaultValue(f, "workspace"); ws != "" {
-		return ws, nil
+	d := f.ResolveDefault(Product{}, "workspace")
+	if d.Value != "" {
+		return d.Value, nil
 	}
-	return "", cmdutil.NoInputError("a workspace", "-w, or save one with `reearth cms set workspace <id>`")
-}
-
-// defaultValue returns a default as core.Factory.ResolveDefault finds it:
-// REEARTH_CMS_<KEY>, .reearth.yaml, "reearth cms set", then for the
-// workspace the account's. Values saved on the account are skipped when
-// REEARTH_CMS_TOKEN authenticates the request instead of the account, so the
-// token and the workspace or project never come from different principals.
-func defaultValue(f *core.Factory, key string) string {
-	d := f.ResolveDefault(Product{}, key)
-	if d.Account && envvar.Get(core.ProductEnv(Product{}, "TOKEN")) != "" {
-		return ""
-	}
-	return d.Value
+	return "", core.MissingDefault("a workspace", "-w", "reearth cms set workspace <id>", d)
 }
 
 // client returns a CMS SDK client that calls the API through the

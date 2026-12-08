@@ -96,7 +96,7 @@ not published. Asks for confirmation unless --yes is passed.`,
 }
 
 func publishStory(cmd *cobra.Command, f *core.Factory, args []string, status, alias string) error {
-	id, err := resolveProject(f, args)
+	id, err := resolveProject(cmd, f, args)
 	if err != nil {
 		return err
 	}

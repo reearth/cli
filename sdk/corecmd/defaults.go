@@ -61,12 +61,14 @@ Keys:
 
 A flag comes first, then the environment variable
 %[3]s, then .reearth.yaml, then the saved default, and for
-the workspace, last, the account's workspace.
+the workspace, last, the account's workspace. When %[6]s
+authenticates instead of the account, the saved defaults and the account's
+workspace are not used.
 
 Saved defaults are kept in the config file, separately for each account, so
 switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 `+"`%[5]s unset <key>`"+`.`,
-			product, strings.Join(lines, "\n"), core.ProductEnv(p, "<KEY>"), f.AppName, cmdPath),
+			product, strings.Join(lines, "\n"), core.ProductEnv(p, "<KEY>"), f.AppName, cmdPath, core.ProductEnv(p, "TOKEN")),
 		Example: fmt.Sprintf(`  $ %[1]s set workspace 01j...
   $ %[1]s set project my-project
   $ %[1]s set`, cmdPath),
@@ -89,9 +91,13 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 					From  string `json:"from"`
 				}
 				rows := make([]row, len(keys))
+				var unused []string
 				for i, k := range keys {
-					d := f.ResolveDefault(p, k.Name)
+					d := resolve(f, p, k.Name)
 					rows[i] = row{k.Name, d.Value, d.From}
+					if d.Unused != "" && !slices.Contains(unused, d.Unused) {
+						unused = append(unused, d.Unused)
+					}
 				}
 				return pr.Print(rows, func() error {
 					cs := f.IO.Color()
@@ -103,7 +109,13 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 						}
 						t.Row(r.Key, r.Value, output.Cell{Text: r.From, Style: cs.Dim})
 					}
-					return t.Render()
+					if err := t.Render(); err != nil {
+						return err
+					}
+					for _, u := range unused {
+						f.IO.Hint("%s", u)
+					}
+					return nil
 				})
 			}
 			key, value := args[0], strings.TrimSpace(args[1])
@@ -113,12 +125,28 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 			if value == "" {
 				return cmdutil.FlagErrorf("the value is empty; use `%s unset %s` to remove the default", cmdPath, key)
 			}
+			// A saved project is an ID or alias in the saved workspace, so a
+			// new workspace drops it rather than pair it with the wrong one.
+			dropped := ""
+			if key == "workspace" && slices.Contains(names, "project") {
+				if pj := f.SavedDefault(p, "project"); pj != "" && f.AccountWorkspace(p) != value {
+					dropped = pj
+				}
+			}
 			account, err := f.SaveDefault(p, key, value)
 			if err != nil {
 				return err
 			}
+			if dropped != "" {
+				if _, err := f.SaveDefault(p, "project", ""); err != nil {
+					return err
+				}
+			}
 			return pr.Print(map[string]any{"key": key, "value": value, "account": account}, func() error {
 				f.IO.Success("Set the %s %s to %s for account %s", product, key, f.IO.ErrColor().Bold(value), account)
+				if dropped != "" {
+					f.IO.Info("Unset the %s project %s, which was in the previous workspace", product, dropped)
+				}
 				warnOverridden(f, p, key)
 				return nil
 			})
@@ -158,10 +186,23 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 	return []*cobra.Command{set, unset}
 }
 
+// resolve returns what commands use for key, with no flags.
+func resolve(f *core.Factory, p core.Product, key string) core.Default {
+	if key == "project" {
+		return f.ResolveProject(p, "")
+	}
+	return f.ResolveDefault(p, key)
+}
+
 // warnOverridden tells a person when a saved default is not what commands
-// will use, because an environment variable or .reearth.yaml comes first.
+// will use: an environment variable or .reearth.yaml comes first, or the
+// account's values are not used (see core.Default.Unused).
 func warnOverridden(f *core.Factory, p core.Product, key string) {
-	if d := f.ResolveDefault(p, key); d.Value != "" && !d.Account {
+	d := resolve(f, p, key)
+	switch {
+	case d.Value != "" && !d.Account:
 		f.IO.Warn("%s sets the %s to %s, which commands use instead", d.From, key, d.Value)
+	case d.Unused != "":
+		f.IO.Warn("%s", d.Unused)
 	}
 }

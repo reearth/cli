@@ -54,10 +54,11 @@ func resolveWorkspace(f *core.Factory, flagValue string) (string, error) {
 	if flagValue != "" {
 		return flagValue, nil
 	}
-	if d := f.ResolveDefault(Product{}, "workspace"); d.Value != "" {
+	d := f.ResolveDefault(Product{}, "workspace")
+	if d.Value != "" {
 		return d.Value, nil
 	}
-	return "", cmdutil.NoInputError("a workspace", "--workspace, or save one with `reearth vis set workspace <id>`")
+	return "", core.MissingDefault("a workspace", "--workspace", "reearth vis set workspace <id>", d)
 }
 
 // projectQuery returns the query for a /projects/{project} call: the resolved
@@ -96,15 +97,17 @@ func isProjectID(s string) bool {
 }
 
 // resolveProject returns the project ID or alias from args, then as
-// core.Factory.ResolveDefault finds it.
-func resolveProject(f *core.Factory, args []string) (string, error) {
+// core.Factory.ResolveProject finds it with cmd's --workspace.
+func resolveProject(cmd *cobra.Command, f *core.Factory, args []string) (string, error) {
 	if len(args) > 0 && args[0] != "" {
 		return args[0], nil
 	}
-	if d := f.ResolveDefault(Product{}, "project"); d.Value != "" {
+	ws, _ := cmd.Flags().GetString("workspace")
+	d := f.ResolveProject(Product{}, ws)
+	if d.Value != "" {
 		return d.Value, nil
 	}
-	return "", cmdutil.NoInputError("a project ID or alias", "<project>, or save one with `reearth vis set project <id>`")
+	return "", core.MissingDefault("a project ID or alias", "<project>", "reearth vis set project <id>", d)
 }
 
 func withProjectFlag(cmd *cobra.Command, required bool) *cobra.Command {
@@ -251,7 +254,7 @@ the URL is printed but no browser is opened.`,
   $ reearth vis project view city-parks --workspace my-team`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, err := resolveProject(f, args)
+			id, err := resolveProject(cmd, f, args)
 			if err != nil {
 				return err
 			}
@@ -427,7 +430,7 @@ Only the flags you pass are changed.`,
 			if len(body) == 0 {
 				return cmdutil.FlagErrorf("nothing to change: pass --name, --description, --starred or --archived")
 			}
-			id, err := resolveProject(f, args)
+			id, err := resolveProject(cmd, f, args)
 			if err != nil {
 				return err
 			}
@@ -611,7 +614,7 @@ func publishStatusLabel(s string) string {
 }
 
 func publishProject(cmd *cobra.Command, f *core.Factory, args []string, status, alias string) error {
-	id, err := resolveProject(f, args)
+	id, err := resolveProject(cmd, f, args)
 	if err != nil {
 		return err
 	}
@@ -672,7 +675,7 @@ take a while to build on the server.`,
   $ reearth vis project export 01hq... -o - > city-parks.zip`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, err := resolveProject(f, args)
+			id, err := resolveProject(cmd, f, args)
 			if err != nil {
 				return err
 			}

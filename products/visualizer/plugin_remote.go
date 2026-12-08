@@ -20,11 +20,11 @@ import (
 
 const projectUsage = "Project ID or alias (default: REEARTH_VISUALIZER_PROJECT, .reearth.yaml, then reearth vis set project)"
 
-func projectFromFlag(f *core.Factory, flagValue string) (string, error) {
+func projectFromFlag(cmd *cobra.Command, f *core.Factory, flagValue string) (string, error) {
 	if flagValue == "" {
-		return resolveProject(f, nil)
+		return resolveProject(cmd, f, nil)
 	}
-	return resolveProject(f, []string{flagValue})
+	return resolveProject(cmd, f, []string{flagValue})
 }
 
 func pluginsPath(projectID string) string {
@@ -55,7 +55,7 @@ is removed.`,
 			if fromURL != "" && !isGitHubRepoURL(fromURL) {
 				return cmdutil.FlagErrorf("--url must be a GitHub repository URL, such as https://github.com/owner/repo")
 			}
-			pid, err := projectFromFlag(f, projectID)
+			pid, err := projectFromFlag(cmd, f, projectID)
 			if err != nil {
 				return err
 			}
@@ -125,7 +125,7 @@ is left out unless --all is passed.`,
   $ reearth vis plugin list --json id,version`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			pid, err := projectFromFlag(f, projectID)
+			pid, err := projectFromFlag(cmd, f, projectID)
 			if err != nil {
 				return err
 			}
