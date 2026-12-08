@@ -25,11 +25,11 @@ func newCmdProject(f *core.Factory) *cobra.Command {
 A project belongs to a workspace and has one scene, where layers, widgets and
 installed plugins live. Commands that take a project ID read it from the
 argument or --project, then REEARTH_VISUALIZER_PROJECT, visualizer.project
-in .reearth.yaml, then the project saved with `+"`reearth vis set project`"+`.
+in .reearth.yaml, then the project saved with ` + "`reearth vis set project`" + `.
 delete, restore and unpublish only take the argument or --project.
 
 A project alias works in place of the ID when a workspace is also given,
-with --workspace or any of the sources in `+"`reearth vis --help`"+`.`,
+with --workspace or any of the sources in ` + "`reearth vis --help`" + `.`,
 	}
 	cmd.AddCommand(
 		newCmdProjectList(f),

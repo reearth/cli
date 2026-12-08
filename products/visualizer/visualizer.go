@@ -60,10 +60,10 @@ envs.<name>.products.visualizer.base_url in the config.
 
 The workspace comes from --workspace, REEARTH_VISUALIZER_WORKSPACE,
 visualizer.workspace or workspace in .reearth.yaml, the workspace saved with
-`+"`reearth vis set workspace`"+`, then the account's workspace. The project
+` + "`reearth vis set workspace`" + `, then the account's workspace. The project
 comes from the argument or --project, REEARTH_VISUALIZER_PROJECT,
 visualizer.project in .reearth.yaml, then the project saved with
-`+"`reearth vis set project`"+`. Run `+"`reearth vis set`"+` to see which are set.
+` + "`reearth vis set project`" + `. Run ` + "`reearth vis set`" + ` to see which are set.
 
 For the plugin API itself (reearth.ui, reearth.extension, ...), search the
 documentation: ` + "`reearth docs search \"プラグイン\"`" + `.`,
