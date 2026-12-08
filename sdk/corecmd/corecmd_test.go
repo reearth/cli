@@ -14,6 +14,7 @@ import (
 	"github.com/reearth/cli/products/hello"
 	"github.com/reearth/cli/sdk/app"
 	"github.com/reearth/cli/sdk/cmdutil"
+	"github.com/reearth/cli/sdk/config"
 	"github.com/reearth/cli/sdk/core"
 	"github.com/reearth/cli/sdk/envvar"
 	"github.com/reearth/cli/sdk/envvar/envvartest"
@@ -210,5 +211,55 @@ func TestWhoamiTokenAccountStorage(t *testing.T) {
 	env["REEARTH_TOKEN"] = "x"
 	if r := run(t, "whoami", "--jq", ".storage"); r.code != 0 || r.out != "env\n" {
 		t.Fatalf("%+v", r)
+	}
+}
+
+func TestLoginKeepsDefaultsOnlyForTheSameUser(t *testing.T) {
+	env := setup(t)
+	fakeAuth(t, env)
+	login(t)
+
+	// edit changes the only account in the config file and returns its name.
+	edit := func(change func(*config.Account)) string {
+		t.Helper()
+		cfg, err := config.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := cfg.Active
+		change(cfg.Accounts[name])
+		if err := cfg.Save(); err != nil {
+			t.Fatal(err)
+		}
+		return name
+	}
+	defaults := func() map[string]map[string]string {
+		t.Helper()
+		cfg, err := config.Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg.Accounts[cfg.Active].Defaults
+	}
+
+	name := edit(func(a *config.Account) {
+		a.Defaults = map[string]map[string]string{"hello": {"workspace": "ws1"}}
+	})
+	// The same user signing in again keeps them.
+	if r := run(t, "login", name, "--web", "--insecure-storage"); r.code != 0 {
+		t.Fatalf("login: %+v", r)
+	}
+	if got := defaults()["hello"]["workspace"]; got != "ws1" {
+		t.Fatalf("same user: defaults = %v", defaults())
+	}
+
+	// Another user signing in to the account drops them.
+	edit(func(a *config.Account) { a.User.Sub = "auth0|someone-else" })
+	r := run(t, "login", name, "--web", "--insecure-storage")
+	if r.code != 0 || !strings.Contains(r.errOut, "Removed the defaults") {
+		t.Fatalf("login: %+v", r)
+	}
+	if d := defaults(); d != nil {
+		t.Fatalf("other user: defaults = %v", d)
 	}
 }
