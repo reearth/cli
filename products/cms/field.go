@@ -249,9 +249,10 @@ func newCmdFieldUpdate(f *core.Factory, o *globalOptions) *cobra.Command {
 		Aliases: []string{"edit"},
 		Short:   "Change a field's key, required or multiple setting",
 		Long: `Change a field of a model. Only the flags that are passed are changed;
---required=false and --multiple=false turn them off. Changing the key
-changes what items use for the field's value, but not the field's name;
-rename it in the CMS. --metadata changes a metadata field instead.`,
+--required=false and --multiple=false turn them off. Items keep their
+values: with --multiple a value becomes a list of one, and back. Changing
+the key changes what items use for the field's value; the values move
+with it. --metadata changes a metadata field instead.`,
 		Example: `  $ reearth cms field update parks title --required=false --yes
   $ reearth cms field update parks title --key name --yes`,
 		Args: cobra.ExactArgs(2),
@@ -334,8 +335,9 @@ func newCmdFieldDelete(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete <model-id-or-key> <field-id-or-key>",
 		Short: "Delete a field from a model",
-		Long: `Delete a field from a model. It cannot be undone: the CMS has no trash.
---metadata deletes a metadata field instead.
+		Long: `Delete a field from a model, with the values items hold for it. It cannot
+be undone: the CMS has no trash, and a new field with the same key starts
+empty. --metadata deletes a metadata field instead.
 
 --yes is not enough. On a terminal, type the field as given to confirm;
 elsewhere, pass it again with --confirm.`,
@@ -365,7 +367,7 @@ elsewhere, pass it again with --confirm.`,
 				return err
 			}
 			if err := confirmByName(f, field, confirm,
-				fmt.Sprintf("This deletes field %s from model %s in project %s. It cannot be undone.", field, model, c.project)); err != nil {
+				fmt.Sprintf("This deletes field %s from model %s in project %s with its values in every item. It cannot be undone.", field, model, c.project)); err != nil {
 				return err
 			}
 			f.IO.StartProgress("Deleting the field…")
