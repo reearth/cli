@@ -188,6 +188,8 @@ func fieldTypeNames() []string {
 // modelSchema returns the ID of a model's schema, or of its metadata schema
 // with metadata: fields belong to a schema, not to the model. field names
 // the field that update and delete look for, and is "" for create.
+// The OpenAPI doc only calls schemaId "ID of the schema in the model"; that
+// a metadataSchemaId works there too was checked on dev, not documented.
 func modelSchema(ctx context.Context, f *core.Factory, c *api, model string, metadata bool, field string) (string, error) {
 	f.IO.StartProgress("Fetching the model…")
 	res, err := c.ModelGetWithResponse(ctx, c.ws, c.project, model)
