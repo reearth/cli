@@ -703,7 +703,7 @@
   {
     "path": "reearth cms project",
     "usage": "reearth cms project [flags]",
-    "short": "List projects",
+    "short": "List and create projects",
     "runnable": false
   },
   {
@@ -738,6 +738,29 @@
         "name": "sort",
         "type": "string",
         "usage": "Sort by createdAt or updatedAt"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms project create",
+    "usage": "reearth cms project create [flags]",
+    "short": "Create a project in a workspace",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "alias",
+        "type": "string",
+        "usage": "Project alias, unique in the workspace"
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "usage": "Project description"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "usage": "Project name (required)"
       }
     ]
   },

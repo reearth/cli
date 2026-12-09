@@ -39,7 +39,7 @@ search the documentation: ` + "`reearth docs search \"CMS フィールド\"`" + 
 Commands run as the account you signed in with (` + "`reearth login`" + `). An
 integration token also works: ` + "`reearth login --with-token --product cms`" + `, or
 REEARTH_CMS_TOKEN. Every command needs a workspace (an ID or its alias), and
-all but project list a project. Pass -w and -p, or set REEARTH_CMS_WORKSPACE
+all but project list and project create a project. Pass -w and -p, or set REEARTH_CMS_WORKSPACE
 and REEARTH_CMS_PROJECT, or cms.workspace and cms.project in .reearth.yaml.
 Without them, the workspace is the account's default.
 
