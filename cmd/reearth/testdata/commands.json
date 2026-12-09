@@ -703,7 +703,7 @@
   {
     "path": "reearth cms project",
     "usage": "reearth cms project [flags]",
-    "short": "List and create projects",
+    "short": "List, show, create, update and delete projects",
     "runnable": false
   },
   {
@@ -742,6 +742,15 @@
     ]
   },
   {
+    "path": "reearth cms project get",
+    "usage": "reearth cms project get [project] [flags]",
+    "short": "Show a project by ID or alias",
+    "aliases": [
+      "view"
+    ],
+    "runnable": true
+  },
+  {
     "path": "reearth cms project create",
     "usage": "reearth cms project create [flags]",
     "short": "Create a project in a workspace",
@@ -765,9 +774,48 @@
     ]
   },
   {
+    "path": "reearth cms project update",
+    "usage": "reearth cms project update [project] [flags]",
+    "short": "Change a project's name, alias or description",
+    "aliases": [
+      "edit"
+    ],
+    "runnable": true,
+    "flags": [
+      {
+        "name": "alias",
+        "type": "string",
+        "usage": "New project alias, unique in the workspace"
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "usage": "New project description"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "usage": "New project name"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms project delete",
+    "usage": "reearth cms project delete \u003cproject\u003e [flags]",
+    "short": "Delete a project that has no models",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The project again, to delete without a prompt"
+      }
+    ]
+  },
+  {
     "path": "reearth cms model",
     "usage": "reearth cms model [flags]",
-    "short": "List, show and create models, and show their fields",
+    "short": "List, show, create, update and delete models, and show their fields",
     "runnable": false
   },
   {
@@ -816,6 +864,45 @@
         "name": "name",
         "type": "string",
         "usage": "Model name (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms model update",
+    "usage": "reearth cms model update \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Change a model's name, key or description",
+    "aliases": [
+      "edit"
+    ],
+    "runnable": true,
+    "flags": [
+      {
+        "name": "description",
+        "type": "string",
+        "usage": "New model description"
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "usage": "New model key, unique in the project"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "usage": "New model name"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms model delete",
+    "usage": "reearth cms model delete \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Delete a model and its items",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The model again, to delete without a prompt"
       }
     ]
   },

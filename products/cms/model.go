@@ -19,9 +19,16 @@ import (
 func newCmdModel(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "model",
-		Short: "List, show and create models, and show their fields",
+		Short: "List, show, create, update and delete models, and show their fields",
+		Long: `List, show, create, update and delete the models of a project (-p), and
+show their fields. A model is given by its ID or its key.
+
+update asks for confirmation unless --yes is passed. delete cannot be
+undone, so --yes is not enough: it asks you to type the name, or takes it
+with --confirm <name>. Both are refused in safe mode (see ` + "`reearth cms --help`" + `).`,
 	}
-	cmd.AddCommand(newCmdModelList(f, o), newCmdModelGet(f, o), newCmdModelCreate(f, o), newCmdModelSchema(f, o))
+	cmd.AddCommand(newCmdModelList(f, o), newCmdModelGet(f, o), newCmdModelCreate(f, o),
+		newCmdModelUpdate(f, o), newCmdModelDelete(f, o), newCmdModelSchema(f, o))
 	return cmd
 }
 
@@ -150,6 +157,130 @@ project. The new model has no fields; add them in the CMS.`,
 	fl.StringVar(&name, "name", "", "Model name (required)")
 	fl.StringVar(&key, "key", "", "Model key, unique in the project (required)")
 	fl.StringVar(&description, "description", "", "Model description")
+	return cmd
+}
+
+func newCmdModelUpdate(f *core.Factory, o *globalOptions) *cobra.Command {
+	var name, key, description string
+	cmd := &cobra.Command{
+		Use: "update <model-id-or-key>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"edit"},
+		Short:   "Change a model's name, key or description",
+		Long: `Change a model's name, key or description. Only the flags that are passed
+are changed; pass --description with an empty value to clear it. Changing
+the key changes what commands and the API take for the model.`,
+		Example: `  $ reearth cms model update parks --name "City parks" --yes
+  $ reearth cms model update parks --key city-parks --yes`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			model := args[0]
+			if err := checkSafeMode(f, "model update"); err != nil {
+				return err
+			}
+			if err := requireArg(model, "model"); err != nil {
+				return err
+			}
+			fl := cmd.Flags()
+			if !fl.Changed("name") && !fl.Changed("key") && !fl.Changed("description") {
+				return cmdutil.FlagErrorf("pass at least one of --name, --key or --description")
+			}
+			if (fl.Changed("name") && name == "") || (fl.Changed("key") && key == "") {
+				return cmdutil.FlagErrorf("--name and --key cannot be empty")
+			}
+			c, err := o.api(cmd.Context(), f, true)
+			if err != nil {
+				return err
+			}
+			if err := f.Confirm(fmt.Sprintf("Update model %s in project %s?", model, c.project)); err != nil {
+				return err
+			}
+			body := cmsoapi.ModelUpdateJSONRequestBody{}
+			if fl.Changed("name") {
+				body.Name = &name
+			}
+			if fl.Changed("key") {
+				body.Key = &key
+			}
+			if fl.Changed("description") {
+				body.Description = &description
+			}
+			f.IO.StartProgress("Updating the model…")
+			res, err := c.ModelUpdateWithResponse(cmd.Context(), c.ws, c.project, model, body)
+			f.IO.StopProgress()
+			what := "model " + model
+			if err != nil {
+				return apiError(err, what)
+			}
+			if err := checkStatus(res.StatusCode(), res.Body, what); err != nil {
+				return err
+			}
+			// Read as model get and model create do, so all three print the
+			// same fields. That type has no description, so a changed one is
+			// not shown; adding it is left to all three at once.
+			var m cmsapi.Model
+			if err := json.Unmarshal(res.Body, &m); err != nil || m.ID == "" {
+				return unexpectedResponse(what)
+			}
+			f.IO.Success("Updated model %s", m.ID)
+			if fl.Changed("key") && model != m.Key && model != m.ID {
+				f.IO.Hint("the old key %s no longer works; use %s", model, m.Key)
+			}
+			return printModel(f, &m)
+		},
+	}
+	fl := cmd.Flags()
+	fl.StringVar(&name, "name", "", "New model name")
+	fl.StringVar(&key, "key", "", "New model key, unique in the project")
+	fl.StringVar(&description, "description", "", "New model description")
+	return cmd
+}
+
+func newCmdModelDelete(f *core.Factory, o *globalOptions) *cobra.Command {
+	var confirm string
+	cmd := &cobra.Command{
+		Use:   "delete <model-id-or-key>",
+		Short: "Delete a model and its items",
+		Long: `Delete a model with its fields and items. It cannot be undone: the CMS has
+no trash.
+
+--yes is not enough. On a terminal, type the model as given to confirm;
+elsewhere, pass it again with --confirm.`,
+		Example: `  $ reearth cms model delete parks -p my-project
+  $ reearth cms model delete parks -p my-project --confirm parks`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			model := args[0]
+			if err := checkSafeMode(f, "model delete"); err != nil {
+				return err
+			}
+			if err := requireArg(model, "model"); err != nil {
+				return err
+			}
+			c, err := o.api(cmd.Context(), f, true)
+			if err != nil {
+				return err
+			}
+			// The project may come from -p or its defaults, as for every model
+			// command; the prompt and the refusal without --confirm name it.
+			if err := confirmByName(f, model, confirm,
+				fmt.Sprintf("This deletes model %s in project %s with its items. It cannot be undone.", model, c.project)); err != nil {
+				return err
+			}
+			f.IO.StartProgress("Deleting the model…")
+			res, err := c.ModelDeleteWithResponse(cmd.Context(), c.ws, c.project, model)
+			f.IO.StopProgress()
+			what := "model " + model
+			if err != nil {
+				return apiError(err, what)
+			}
+			if err := checkStatus(res.StatusCode(), res.Body, what); err != nil {
+				return err
+			}
+			return printDeleted(f, "model", res.Body, what)
+		},
+	}
+	cmd.Flags().StringVar(&confirm, "confirm", "", "The model again, to delete without a prompt")
 	return cmd
 }
 
