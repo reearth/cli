@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/reearth/reearth-cms-api/go/cmsoapi"
@@ -44,15 +45,20 @@ var fieldTypes = []cmsoapi.ValueType{
 // with why, as seen on the dev server:
 //   - a reference needs the model it points to and a group its fields,
 //     which the request has no place for; the server answers with a 500.
-//   - the web app does not offer richText, checkbox or tag. A richText
-//     field is created, but the model's page then fails to render.
+//   - the web app does not offer richText. A richText field is created,
+//     but the model's page then fails to render.
+//   - tag is for metadata fields only (the CMS team), and its tags cannot
+//     be set through the API, so a tag field accepts no value.
 var unsupportedTypes = map[cmsoapi.ValueType]string{
 	cmsoapi.ValueTypeReference: "add it in the CMS",
 	cmsoapi.ValueTypeGroup:     "add it in the CMS",
 	cmsoapi.ValueTypeRichText:  "the CMS does not offer it; use markdown or textArea",
-	cmsoapi.ValueTypeCheckbox:  "the CMS does not offer it; use bool",
-	cmsoapi.ValueTypeTag:       "the CMS does not offer it; use select",
+	cmsoapi.ValueTypeTag:       "its tags cannot be set through the API, so add it in the CMS",
 }
+
+// metadataOnlyTypes are types for metadata fields only, as the CMS team
+// built them; a model's own fields do not take them.
+var metadataOnlyTypes = []cmsoapi.ValueType{cmsoapi.ValueTypeCheckbox}
 
 // deprecatedTypes are types the web app still offers but marks deprecated,
 // with what to use instead.
@@ -75,15 +81,17 @@ The API takes only the key, the type, and whether the field is required or
 holds several values; the server names the field after its key. Other
 settings, such as the options of a select, start empty; set them in the
 CMS. reference and group fields need settings the API cannot take, so add
-them in the CMS. richText, checkbox and tag are not offered, as the CMS
-does not offer them; geometryObject and geometryEditor are deprecated
-there, so prefer geometry.
+them in the CMS. checkbox is for metadata fields only. tag is for metadata
+fields too, but its tags cannot be set through the API, so add it in the
+CMS. richText is not offered, as the CMS does not offer it. geometryObject
+and geometryEditor are deprecated in the CMS, so prefer geometry.
 A date field is reported back as datetime; pass date to create one.
 
 A new model has no metadata schema, and the API cannot add one, so
 --metadata fails until a metadata field has been added in the CMS.
 
-Types: ` + strings.Join(fieldTypeNames(), ", ") + `.`,
+Types: ` + strings.Join(fieldTypeNames(), ", ") + `; with --metadata, also
+checkbox.`,
 		Example: `  $ reearth cms field create parks --key title --type text --required
   $ reearth cms field create parks --key tags --type text --multiple
   $ reearth cms field create parks --key note --type textArea --metadata`,
@@ -96,7 +104,7 @@ Types: ` + strings.Join(fieldTypeNames(), ", ") + `.`,
 			if key == "" || typ == "" {
 				return cmdutil.FlagErrorf("--key and --type are required")
 			}
-			if err := checkFieldType(typ); err != nil {
+			if err := checkFieldType(typ, metadata); err != nil {
 				return err
 			}
 			c, err := o.api(cmd.Context(), f, true)
@@ -147,10 +155,16 @@ Types: ` + strings.Join(fieldTypeNames(), ", ") + `.`,
 }
 
 // checkFieldType rejects a --type the API does not take or the CLI does not
-// create.
-func checkFieldType(typ string) error {
+// create; metadata says whether the field is a metadata field.
+func checkFieldType(typ string, metadata bool) error {
 	if why, ok := unsupportedTypes[cmsoapi.ValueType(typ)]; ok {
 		return cmdutil.FlagErrorf("a %s field cannot be created here: %s", typ, why)
+	}
+	if slices.Contains(metadataOnlyTypes, cmsoapi.ValueType(typ)) {
+		if !metadata {
+			return cmdutil.FlagErrorf("%s is for metadata fields only; pass --metadata", typ)
+		}
+		return nil
 	}
 	// Type names are matched exactly, as the API takes them.
 	return checkEnum("--type", typ, fieldTypeNames()...)

@@ -265,3 +265,26 @@ func TestFieldCreateWarnsOfDeprecatedTypes(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// checkbox is for metadata fields only.
+func TestFieldCreateCheckboxNeedsMetadata(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"GET /api/ws1/projects/proj/models/parks": reply(map[string]any{"id": "m1", "key": "parks", "schemaId": "s1", "metadataSchemaId": "ms1"}),
+		"POST /api/ws1/projects/proj/schemata/ms1/fields": reply(map[string]any{
+			"id": "f1", "key": "done", "name": "done", "type": "checkbox", "required": false, "multiple": false,
+		}),
+	})
+	setup(t, api, nil)
+	if r := run(t, "cms", "field", "create", "parks", "--key", "done", "--type", "checkbox"); r.code != cmdutil.ExitUsage || !strings.Contains(r.errOut, "pass --metadata") {
+		t.Fatalf("without --metadata: %+v", r)
+	}
+	if r := run(t, "cms", "field", "create", "parks", "--key", "tags", "--type", "tag", "--metadata"); r.code != cmdutil.ExitUsage {
+		t.Fatalf("tag: %+v", r)
+	}
+	if n := len(api.requests()); n != 0 {
+		t.Fatalf("made %d requests", n)
+	}
+	if r := run(t, "cms", "field", "create", "parks", "--key", "done", "--type", "checkbox", "--metadata"); r.code != 0 {
+		t.Fatalf("with --metadata: %+v", r)
+	}
+}
