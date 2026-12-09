@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	cmsapi "github.com/reearth/reearth-cms-api/go"
 	"github.com/reearth/reearth-cms-api/go/cmsoapi"
 	"github.com/spf13/cobra"
 
@@ -18,9 +19,9 @@ import (
 func newCmdModel(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "model",
-		Short: "List and show models, and show their fields",
+		Short: "List, show and create models, and show their fields",
 	}
-	cmd.AddCommand(newCmdModelList(f, o), newCmdModelGet(f, o), newCmdModelSchema(f, o))
+	cmd.AddCommand(newCmdModelList(f, o), newCmdModelGet(f, o), newCmdModelCreate(f, o), newCmdModelSchema(f, o))
 	return cmd
 }
 
@@ -96,24 +97,81 @@ func newCmdModelGet(f *core.Factory, o *globalOptions) *cobra.Command {
 			if err != nil {
 				return apiError(err, "model "+args[0])
 			}
-			p, err := f.Printer()
+			return printModel(f, m)
+		},
+	}
+}
+
+func newCmdModelCreate(f *core.Factory, o *globalOptions) *cobra.Command {
+	var name, key, description string
+	cmd := &cobra.Command{
+		Use:   "create",
+		Short: "Create a model in a project",
+		Long: `Create a model in the project (-p). --name and --key are required. The key
+is what commands and the API take in place of the model ID, unique in the
+project. The new model has no fields; add them in the CMS.`,
+		Example: `  $ reearth cms model create --name Parks --key parks
+  $ reearth cms model create -p my-project --name Parks --key parks --json=id,key`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if name == "" || key == "" {
+				return cmdutil.FlagErrorf("--name and --key are required")
+			}
+			c, err := o.api(cmd.Context(), f, true)
 			if err != nil {
 				return err
 			}
-			return p.Print(m, func() error {
-				return detail(f, p,
-					[2]string{"id", m.ID},
-					[2]string{"key", m.Key},
-					[2]string{"name", m.Name},
-					[2]string{"public", fmt.Sprint(m.Public)},
-					[2]string{"project", m.ProjectID},
-					[2]string{"schema", m.SchemaID},
-					[2]string{"metadata schema", m.MetadataSchemaID},
-					[2]string{"updated", p.Time(m.UpdatedAt)},
-				)
+			f.IO.StartProgress("Creating the model…")
+			res, err := c.ModelCreateWithResponse(cmd.Context(), c.ws, c.project, &cmsoapi.ModelCreateParams{}, cmsoapi.ModelCreateJSONRequestBody{
+				Name:        &name,
+				Key:         &key,
+				Description: optional(description),
 			})
+			f.IO.StopProgress()
+			what := "project " + c.project
+			if err != nil {
+				return apiError(err, what)
+			}
+			if err := checkStatus(res.StatusCode(), res.Body, what); err != nil {
+				return err
+			}
+			// Read it as model get does, so both print the same fields. That
+			// type has no description or schema; adding them later to both
+			// commands is compatible, while printing them here only is not.
+			var m cmsapi.Model
+			if err := json.Unmarshal(res.Body, &m); err != nil || m.ID == "" {
+				return unexpectedResponse(what)
+			}
+			f.IO.Success("Created model %s", m.ID)
+			return printModel(f, &m)
 		},
 	}
+	fl := cmd.Flags()
+	fl.StringVar(&name, "name", "", "Model name (required)")
+	fl.StringVar(&key, "key", "", "Model key, unique in the project (required)")
+	fl.StringVar(&description, "description", "", "Model description")
+	return cmd
+}
+
+// printModel prints a model: as the API returns it for machines, and for
+// people as its details.
+func printModel(f *core.Factory, m *cmsapi.Model) error {
+	p, err := f.Printer()
+	if err != nil {
+		return err
+	}
+	return p.Print(m, func() error {
+		return detail(f, p,
+			[2]string{"id", m.ID},
+			[2]string{"key", m.Key},
+			[2]string{"name", m.Name},
+			[2]string{"public", fmt.Sprint(m.Public)},
+			[2]string{"project", m.ProjectID},
+			[2]string{"schema", m.SchemaID},
+			[2]string{"metadata schema", m.MetadataSchemaID},
+			[2]string{"updated", p.Time(m.UpdatedAt)},
+		)
+	})
 }
 
 func newCmdModelSchema(f *core.Factory, o *globalOptions) *cobra.Command {

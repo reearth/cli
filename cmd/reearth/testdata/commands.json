@@ -767,7 +767,7 @@
   {
     "path": "reearth cms model",
     "usage": "reearth cms model [flags]",
-    "short": "List and show models, and show their fields",
+    "short": "List, show and create models, and show their fields",
     "runnable": false
   },
   {
@@ -795,6 +795,29 @@
     "usage": "reearth cms model get \u003cmodel-id-or-key\u003e [flags]",
     "short": "Show a model by ID or key",
     "runnable": true
+  },
+  {
+    "path": "reearth cms model create",
+    "usage": "reearth cms model create [flags]",
+    "short": "Create a model in a project",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "description",
+        "type": "string",
+        "usage": "Model description"
+      },
+      {
+        "name": "key",
+        "type": "string",
+        "usage": "Model key, unique in the project (required)"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "usage": "Model name (required)"
+      }
+    ]
   },
   {
     "path": "reearth cms model schema",
