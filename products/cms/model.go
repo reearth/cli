@@ -116,7 +116,7 @@ func newCmdModelCreate(f *core.Factory, o *globalOptions) *cobra.Command {
 		Short: "Create a model in a project",
 		Long: `Create a model in the project (-p). --name and --key are required. The key
 is what commands and the API take in place of the model ID, unique in the
-project. The new model has no fields; add them in the CMS.`,
+project. The new model has no fields; add them with ` + "`field create`" + `.`,
 		Example: `  $ reearth cms model create --name Parks --key parks
   $ reearth cms model create -p my-project --name Parks --key parks --json=id,key`,
 		Args: cobra.NoArgs,
