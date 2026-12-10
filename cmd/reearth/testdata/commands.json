@@ -920,6 +920,94 @@
     ]
   },
   {
+    "path": "reearth cms field",
+    "usage": "reearth cms field [flags]",
+    "short": "Add, change and delete the fields of models",
+    "runnable": false
+  },
+  {
+    "path": "reearth cms field create",
+    "usage": "reearth cms field create \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Add a field to a model",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "key",
+        "type": "string",
+        "usage": "Field key, unique in the model (required)"
+      },
+      {
+        "name": "metadata",
+        "type": "bool",
+        "usage": "Add a metadata field instead"
+      },
+      {
+        "name": "multiple",
+        "type": "bool",
+        "usage": "Hold several values"
+      },
+      {
+        "name": "required",
+        "type": "bool",
+        "usage": "Require a value in every item"
+      },
+      {
+        "name": "type",
+        "type": "string",
+        "usage": "Field type, such as text, number, bool or date (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms field update",
+    "usage": "reearth cms field update \u003cmodel-id-or-key\u003e \u003cfield-id-or-key\u003e [flags]",
+    "short": "Change a field's key, required or multiple setting",
+    "aliases": [
+      "edit"
+    ],
+    "runnable": true,
+    "flags": [
+      {
+        "name": "key",
+        "type": "string",
+        "usage": "New field key, unique in the model"
+      },
+      {
+        "name": "metadata",
+        "type": "bool",
+        "usage": "Change a metadata field"
+      },
+      {
+        "name": "multiple",
+        "type": "bool",
+        "usage": "Hold several values (--multiple=false to stop)"
+      },
+      {
+        "name": "required",
+        "type": "bool",
+        "usage": "Require a value in every item (--required=false to stop)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms field delete",
+    "usage": "reearth cms field delete \u003cmodel-id-or-key\u003e \u003cfield-id-or-key\u003e [flags]",
+    "short": "Delete a field from a model",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The field again, to delete without a prompt"
+      },
+      {
+        "name": "metadata",
+        "type": "bool",
+        "usage": "Delete a metadata field"
+      }
+    ]
+  },
+  {
     "path": "reearth cms item",
     "usage": "reearth cms item [flags]",
     "short": "List, show, create, update, delete, publish and unpublish items",
