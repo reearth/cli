@@ -160,7 +160,7 @@ Extensions follow the `gh extension` model with tighter rules. Binaries named `r
 
 2. If the product calls an API, implement `core.APIProduct` by adding `BaseURL(env *auth.Env) string`. Inside commands:
    - Get a client with `f.HTTPClient(ctx, p)` and the URL with `f.BaseURL(p)`. Users can override the URL with `REEARTH_<PRODUCT>_BASE_URL`.
-   - Read project-scoped defaults, such as a CMS project, with `f.ProjectValue(p, "project", flagValue)`. The value comes from the flag, then `REEARTH_<PRODUCT>_PROJECT`, then `.reearth.yaml`.
+   - Read defaults such as the workspace or project with `f.ResolveDefault(p, key)`, after the flag. It looks at `REEARTH_<PRODUCT>_<KEY>`, then `.reearth.yaml`, then the value saved on the account with `<product> set`, then, for the workspace, the account's. Add `set` and `unset` for your keys with `corecmd.NewCmdDefaults(f, p, keys...)`. Settings that are not defaults, such as `safe_mode`, use `f.ProjectValue(p, key, flagValue)`, which stops at `.reearth.yaml`.
    - The raw `reearth api <product> <path>` command works automatically.
 
 3. Explain the product's concepts, such as how projects, models and items relate, in the `Long` of its root command. Agents read it with `--help`, and `search` uses it to rank the product's commands.

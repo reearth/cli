@@ -207,8 +207,17 @@ func loginOAuth(ctx context.Context, f *core.Factory, cfg *config.Config, m *aut
 	acc := cfg.Accounts[name]
 	if acc == nil {
 		acc = &config.Account{}
-	} else if acc.User != nil && user != nil && acc.User.Sub != user.Sub {
-		f.IO.Warn("Account %q previously belonged to %s; it now signs in as %s", name, userLabel(acc.User), userLabel(user))
+	} else {
+		otherUser := acc.User != nil && user != nil && acc.User.Sub != user.Sub
+		if otherUser {
+			f.IO.Warn("Account %q previously belonged to %s; it now signs in as %s", name, userLabel(acc.User), userLabel(user))
+		}
+		// Saved workspaces and projects are IDs of the previous user or
+		// environment, so they go when either changes.
+		if len(acc.Defaults) > 0 && (otherUser || acc.Env != env.Name || acc.Kind != config.KindOAuth) {
+			acc.Defaults = nil
+			f.IO.Info("Removed the defaults saved with `set` on account %q, which were for the previous sign-in", name)
+		}
 	}
 	acc.Env, acc.Kind, acc.Product, acc.InsecureStorage = env.Name, config.KindOAuth, "", insecure
 	if user != nil {
