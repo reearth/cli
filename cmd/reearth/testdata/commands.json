@@ -827,7 +827,7 @@
   {
     "path": "reearth cms model",
     "usage": "reearth cms model [flags]",
-    "short": "List, show, create, update and delete models, and show their fields",
+    "short": "List, show, create, update, delete, copy and import into models, and show their fields",
     "runnable": false
   },
   {
@@ -918,6 +918,63 @@
         "name": "confirm",
         "type": "string",
         "usage": "The model again, to delete without a prompt"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms model copy",
+    "usage": "reearth cms model copy \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Copy a model to a new model in the same project",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "key",
+        "type": "string",
+        "usage": "Key of the new model, unique in the project (required)"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "usage": "Name of the new model (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms model import",
+    "usage": "reearth cms model import \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Import items into a model from a JSON or GeoJSON file",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "asset",
+        "type": "string",
+        "usage": "ID of an asset to import"
+      },
+      {
+        "name": "file",
+        "shorthand": "f",
+        "type": "string",
+        "usage": "JSON or GeoJSON file to import"
+      },
+      {
+        "name": "format",
+        "type": "string",
+        "usage": "File format: json or geojson (required)"
+      },
+      {
+        "name": "geometry-field",
+        "type": "string",
+        "usage": "Key of the field for each feature's geometry (GeoJSON)"
+      },
+      {
+        "name": "mutate-schema",
+        "type": "bool",
+        "usage": "Add fields the model does not have"
+      },
+      {
+        "name": "strategy",
+        "type": "string",
+        "usage": "What to do with the items: insert, update or upsert (required)"
       }
     ]
   },

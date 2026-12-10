@@ -50,7 +50,8 @@ before saved values; without any, the workspace is the account's. Run
 saved on the account are not used.
 
 Safe mode refuses item update, item delete, item publish, item unpublish,
-asset delete, and project, model and field update and delete.
+asset delete, model import with --strategy update or upsert, and project,
+model and field update and delete.
 Turn it on with REEARTH_CMS_SAFE_MODE=true or "cms: {safe_mode: true}" in
 .reearth.yaml, for example in a directory where agents work.`,
 	}
