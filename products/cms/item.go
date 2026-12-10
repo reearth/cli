@@ -151,8 +151,10 @@ func listItems(ctx context.Context, f *core.Factory, o *globalOptions, model, re
 func newCmdItemGet(f *core.Factory, o *globalOptions) *cobra.Command {
 	var model string
 	cmd := &cobra.Command{
-		Use:   "get <item-id>",
-		Short: "Show an item, with the data of its assets",
+		Use: "get <item-id>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"view"},
+		Short:   "Show an item, with the data of its assets",
 		Example: `  $ reearth cms item get 01j... -m parks
   $ reearth cms item get 01j... -m parks -p my-project`,
 		Args: cobra.ExactArgs(1),
@@ -268,8 +270,10 @@ func newCmdItemUpdate(f *core.Factory, o *globalOptions) *cobra.Command {
 		ff    fieldFlags
 	)
 	cmd := &cobra.Command{
-		Use:   "update <item-id>",
-		Short: "Update the given fields of an item",
+		Use: "update <item-id>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"edit"},
+		Short:   "Update the given fields of an item",
 		Example: `  $ reearth cms item update 01j... -m parks -k title -t text -v "Updated"
   $ reearth cms item update 01j... -m parks -K status -T select -V draft --yes`,
 		Args: cobra.ExactArgs(1),

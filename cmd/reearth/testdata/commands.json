@@ -854,6 +854,9 @@
     "path": "reearth cms model get",
     "usage": "reearth cms model get \u003cmodel-id-or-key\u003e [flags]",
     "short": "Show a model by ID or key",
+    "aliases": [
+      "view"
+    ],
     "runnable": true
   },
   {
@@ -1080,6 +1083,9 @@
     "path": "reearth cms item get",
     "usage": "reearth cms item get \u003citem-id\u003e [flags]",
     "short": "Show an item, with the data of its assets",
+    "aliases": [
+      "view"
+    ],
     "runnable": true,
     "flags": [
       {
@@ -1154,6 +1160,9 @@
     "path": "reearth cms item update",
     "usage": "reearth cms item update \u003citem-id\u003e [flags]",
     "short": "Update the given fields of an item",
+    "aliases": [
+      "edit"
+    ],
     "runnable": true,
     "flags": [
       {
@@ -1297,6 +1306,9 @@
     "path": "reearth cms asset get",
     "usage": "reearth cms asset get \u003casset-id\u003e [flags]",
     "short": "Show an asset",
+    "aliases": [
+      "view"
+    ],
     "runnable": true
   },
   {

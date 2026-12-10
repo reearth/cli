@@ -88,8 +88,10 @@ func newCmdModelList(f *core.Factory, o *globalOptions) *cobra.Command {
 
 func newCmdModelGet(f *core.Factory, o *globalOptions) *cobra.Command {
 	return &cobra.Command{
-		Use:   "get <model-id-or-key>",
-		Short: "Show a model by ID or key",
+		Use: "get <model-id-or-key>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"view"},
+		Short:   "Show a model by ID or key",
 		Example: `  $ reearth cms model get 01j...
   $ reearth cms model get parks -p my-project`,
 		Args: cobra.ExactArgs(1),

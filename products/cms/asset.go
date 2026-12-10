@@ -101,7 +101,9 @@ func newCmdAssetList(f *core.Factory, o *globalOptions) *cobra.Command {
 
 func newCmdAssetGet(f *core.Factory, o *globalOptions) *cobra.Command {
 	return &cobra.Command{
-		Use:     "get <asset-id>",
+		Use: "get <asset-id>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"view"},
 		Short:   "Show an asset",
 		Example: `  $ reearth cms asset get 01j...`,
 		Args:    cobra.ExactArgs(1),
