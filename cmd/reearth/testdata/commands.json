@@ -1264,7 +1264,7 @@
   {
     "path": "reearth cms asset",
     "usage": "reearth cms asset [flags]",
-    "short": "List, show, upload and download assets",
+    "short": "List, show, upload, download and delete assets",
     "runnable": false
   },
   {
@@ -1347,6 +1347,19 @@
     "usage": "reearth cms asset cp \u003casset-id\u003e \u003cdestination\u003e [flags]",
     "short": "Download an asset's content to a file",
     "runnable": true
+  },
+  {
+    "path": "reearth cms asset delete",
+    "usage": "reearth cms asset delete \u003casset-id\u003e [flags]",
+    "short": "Delete an asset",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The asset ID again, to delete without a prompt"
+      }
+    ]
   },
   {
     "path": "reearth cms comment",
