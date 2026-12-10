@@ -1,6 +1,7 @@
 package cms_test
 
 import (
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -26,6 +27,38 @@ func TestAssetDelete(t *testing.T) {
 	}
 	if r := runInput(t, "a1\n", "cms", "asset", "delete", "a1"); r.code != 0 || !strings.Contains(r.errOut, "Type a1 to confirm") {
 		t.Fatalf("typed: %+v", r)
+	}
+}
+
+func TestItemExport(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"GET /api/ws1/projects/proj/models/parks/items.csv": func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, "id,title\nit1,Hello\n")
+		},
+		"GET /api/ws1/projects/proj/models/parks/items.geojson": func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = io.WriteString(w, `{"type":"FeatureCollection","features":[]}`)
+		},
+	})
+	setup(t, api, nil)
+	for _, args := range [][]string{{"-m", "parks"}, {"-m", "parks", "--format", "xml"}, {"-m", "parks", "--format", "csv", "--ref", "old"}} {
+		if r := run(t, append([]string{"cms", "item", "export"}, args...)...); r.code != cmdutil.ExitUsage {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	// A required flag left out fails as cobra makes it, as for every -m.
+	if r := run(t, "cms", "item", "export", "--format", "csv"); r.code == 0 {
+		t.Fatalf("without -m: %+v", r)
+	}
+	r := run(t, "cms", "item", "export", "-m", "parks", "--format", "csv", "--ref", "public", "--page", "2")
+	if r.code != 0 || r.out != "id,title\nit1,Hello\n" {
+		t.Fatalf("csv: %+v", r)
+	}
+	reqs := api.requests()
+	if q := query(t, reqs[len(reqs)-1]); q.Get("ref") != "public" || q.Get("page") != "2" || q.Get("perPage") != "50" {
+		t.Fatalf("query: %v", q)
+	}
+	if r := run(t, "cms", "item", "export", "-m", "parks", "--format", "geojson"); r.code != 0 || !strings.Contains(r.out, "FeatureCollection") {
+		t.Fatalf("geojson: %+v", r)
 	}
 }
 

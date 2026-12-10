@@ -1025,7 +1025,7 @@
   {
     "path": "reearth cms item",
     "usage": "reearth cms item [flags]",
-    "short": "List, show, create, update, delete, publish and unpublish items",
+    "short": "List, show, create, update, delete, publish, unpublish and export items",
     "runnable": false
   },
   {
@@ -1258,6 +1258,42 @@
         "shorthand": "m",
         "type": "string",
         "usage": "Model ID or key (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms item export",
+    "usage": "reearth cms item export [flags]",
+    "short": "Write the items of a model to stdout as CSV or GeoJSON",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "format",
+        "type": "string",
+        "usage": "Output format: csv or geojson (required)"
+      },
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key (required)"
+      },
+      {
+        "name": "page",
+        "type": "int",
+        "default": "1",
+        "usage": "Page number"
+      },
+      {
+        "name": "per-page",
+        "type": "int",
+        "default": "50",
+        "usage": "Results per page"
+      },
+      {
+        "name": "ref",
+        "type": "string",
+        "usage": "Which version of the items: latest or public"
       }
     ]
   },
