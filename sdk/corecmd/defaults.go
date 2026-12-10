@@ -154,8 +154,11 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 	}
 
 	unset := &cobra.Command{
-		Use:               "unset <key>",
-		Short:             "Remove a default saved with set",
+		Use:   "unset <key>",
+		Short: "Remove a default saved with set",
+		Long: `Remove a default saved with set. Removing the workspace also removes a
+saved project, unless the account's workspace, which commands then use, is
+the one the project was saved with.`,
 		Example:           fmt.Sprintf("  $ %s unset project", cmdPath),
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: complete,
@@ -168,10 +171,26 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 			if err != nil {
 				return err
 			}
-			had := f.SavedDefault(p, key) != ""
+			saved := f.SavedDefault(p, key)
+			had := saved != ""
+			// Without the saved workspace, commands fall back to the account's;
+			// as with set, a saved project of another workspace goes too.
+			dropped := ""
+			if key == "workspace" && had && slices.Contains(names, "project") {
+				if pj := f.SavedDefault(p, "project"); pj != "" {
+					if r, err := f.Account(); err == nil && r.Account != nil && r.Account.Workspace != saved {
+						dropped = pj
+					}
+				}
+			}
 			account, err := f.SaveDefault(p, key, "")
 			if err != nil {
 				return err
+			}
+			if dropped != "" {
+				if _, err := f.SaveDefault(p, "project", ""); err != nil {
+					return err
+				}
 			}
 			return pr.Print(map[string]any{"key": key, "account": account, "unset": had}, func() error {
 				if !had {
@@ -179,6 +198,9 @@ switching accounts with `+"`%[4]s use`"+` switches them too. Remove one with
 					return nil
 				}
 				f.IO.Success("Unset the %s %s for account %s", product, key, account)
+				if dropped != "" {
+					f.IO.Info("Unset the %s project %s, which was in the previous workspace", product, dropped)
+				}
 				return nil
 			})
 		},

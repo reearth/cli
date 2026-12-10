@@ -178,6 +178,36 @@ func TestSetWorkspaceDropsTheProjectOfAnotherWorkspace(t *testing.T) {
 	}
 }
 
+// Unsetting the workspace falls back to the account's, so a project saved
+// with another workspace goes too; one saved with the account's stays.
+func TestUnsetWorkspaceDropsTheProjectOfAnotherWorkspace(t *testing.T) {
+	setupAccount(t, newFakeServer(t, nil), nil)
+	for _, args := range [][]string{{"workspace", "ws-saved"}, {"project", "my-alias"}} {
+		if r := run(t, append([]string{"cms", "set"}, args...)...); r.code != 0 {
+			t.Fatalf("set %v: %+v", args, r)
+		}
+	}
+	r := run(t, "cms", "unset", "workspace")
+	if r.code != 0 || !strings.Contains(r.errOut, "Unset the cms project my-alias, which was in the previous workspace") {
+		t.Fatalf("unset: %+v", r)
+	}
+	if r := run(t, "cms", "set"); r.out != "workspace\tws-account\taccount me\nproject\t\t\n" {
+		t.Fatalf("after: %+v", r)
+	}
+
+	for _, args := range [][]string{{"workspace", "ws-account"}, {"project", "my-alias"}} {
+		if r := run(t, append([]string{"cms", "set"}, args...)...); r.code != 0 {
+			t.Fatalf("set %v: %+v", args, r)
+		}
+	}
+	if r := run(t, "cms", "unset", "workspace"); r.code != 0 || strings.Contains(r.errOut, "my-alias") {
+		t.Fatalf("unset the account's: %+v", r)
+	}
+	if r := run(t, "cms", "set"); r.out != "workspace\tws-account\taccount me\nproject\tmy-alias\taccount me\n" {
+		t.Fatalf("kept: %+v", r)
+	}
+}
+
 func TestATokenHintDoesNotSuggestSet(t *testing.T) {
 	setupAccount(t, newFakeServer(t, nil), envvar.Map{"REEARTH_CMS_TOKEN": "test-token"})
 	r := run(t, "cms", "model", "list", "-w", "ws1")
