@@ -236,13 +236,16 @@ func statusError(code int, err error, body []byte, what string) error {
 			Message: fmt.Sprintf("the CMS API rejected the credentials for %s", what),
 			Hint:    "check that the account can access it, sign in again with `reearth login`, or check the integration token"}
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
-		msg := fmt.Sprintf("the CMS API refused the request for %s: %v", what, err)
+		// Only item and model-import requests have fields; for the others,
+		// such as project or model create, the server's message says what
+		// was wrong.
+		msg, hint := fmt.Sprintf("the CMS API refused the request for %s: %v", what, err), ""
 		if d := validationDetails(body); d != "" {
 			msg = fmt.Sprintf("the CMS API refused the request for %s: %s", what, d)
+			hint = "check the field keys, types and values against the model's schema"
 		}
 		return &cmdutil.Error{Exit: cmdutil.ExitUsage, Code: "cms.invalid_input", Err: err,
-			Message: msg,
-			Hint:    "check the field keys, types and values against the model's schema"}
+			Message: msg, Hint: hint}
 	}
 	return &cmdutil.Error{Exit: cmdutil.ExitError, Code: "cms.request_failed", Err: err,
 		Message: fmt.Sprintf("%s: %v", what, err)}

@@ -38,12 +38,15 @@ search the documentation: ` + "`reearth docs search \"CMS フィールド\"`" + 
 
 Commands run as the account you signed in with (` + "`reearth login`" + `). An
 integration token also works: ` + "`reearth login --with-token --product cms`" + `, or
-REEARTH_CMS_TOKEN. Every command needs a workspace (an ID or its alias), and
-all but project list a project. Pass -w and -p, or set REEARTH_CMS_WORKSPACE
-and REEARTH_CMS_PROJECT, or cms.workspace and cms.project in .reearth.yaml.
+REEARTH_CMS_TOKEN. Every command needs a workspace (an ID or its alias).
+Commands on models, items, assets and comments also need a project; project
+get, update and delete take it as an argument. Pass -w and -p, or set
+REEARTH_CMS_WORKSPACE and REEARTH_CMS_PROJECT, or cms.workspace and
+cms.project in .reearth.yaml.
 Without them, the workspace is the account's default.
 
-Safe mode refuses item update, item delete, item publish and item unpublish.
+Safe mode refuses item update, item delete, item publish, item unpublish,
+and project and model update and delete.
 Turn it on with REEARTH_CMS_SAFE_MODE=true or "cms: {safe_mode: true}" in
 .reearth.yaml, for example in a directory where agents work.`,
 	}
