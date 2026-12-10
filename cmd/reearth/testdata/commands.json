@@ -1457,7 +1457,7 @@
   {
     "path": "reearth cms comment",
     "usage": "reearth cms comment [flags]",
-    "short": "Comment on items and assets",
+    "short": "Comment on items and assets, and list, update and delete comments",
     "runnable": false
   },
   {
@@ -1491,6 +1491,62 @@
         "shorthand": "c",
         "type": "string",
         "usage": "Comment text (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms comment list",
+    "usage": "reearth cms comment list \u003citem|asset\u003e \u003cid\u003e [flags]",
+    "short": "List the comments on an item or an asset",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key of the item (required for an item)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms comment update",
+    "usage": "reearth cms comment update \u003citem|asset\u003e \u003cid\u003e \u003ccomment-id\u003e [flags]",
+    "short": "Change the text of a comment on an item or an asset",
+    "aliases": [
+      "edit"
+    ],
+    "runnable": true,
+    "flags": [
+      {
+        "name": "content",
+        "shorthand": "c",
+        "type": "string",
+        "usage": "New comment text (required)"
+      },
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key of the item (required for an item)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms comment delete",
+    "usage": "reearth cms comment delete \u003citem|asset\u003e \u003cid\u003e \u003ccomment-id\u003e [flags]",
+    "short": "Delete a comment on an item or an asset",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The comment ID again, to delete without a prompt"
+      },
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key of the item (required for an item)"
       }
     ]
   },

@@ -151,6 +151,63 @@ func TestModelImport(t *testing.T) {
 	}
 }
 
+func TestCommentListUpdateDelete(t *testing.T) {
+	comment := map[string]any{"id": "c1", "authorType": "integration", "content": "Checked", "createdAt": "2026-01-01T00:00:00Z"}
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"GET /api/ws1/projects/proj/models/parks/items/it1/comments":       reply(map[string]any{"comments": []any{comment}}),
+		"GET /api/ws1/projects/proj/assets/a1/comments":                    reply(map[string]any{}),
+		"PATCH /api/ws1/projects/proj/models/parks/items/it1/comments/c1":  reply(comment),
+		"PATCH /api/ws1/projects/proj/assets/a1/comments/c1":               reply(comment),
+		"DELETE /api/ws1/projects/proj/models/parks/items/it1/comments/c1": reply(map[string]any{"id": "c1"}),
+		"DELETE /api/ws1/projects/proj/assets/a1/comments/c1":              reply(map[string]any{"id": "c1"}),
+	})
+	setup(t, api, nil)
+
+	for _, args := range [][]string{
+		{"list", "item", "it1"},                // no -m
+		{"list", "asset", "a1", "-m", "parks"}, // -m on an asset
+		{"list", "model", "m1"},
+		{"list", "", "a1"},
+		{"update", "asset", "a1", "c1", "-c", "", "--yes"},
+		{"delete", "asset", "a1", "c1", "--yes"}, // --yes is not enough
+	} {
+		if r := run(t, append([]string{"cms", "comment"}, args...)...); r.code != cmdutil.ExitUsage {
+			t.Errorf("%v: %+v", args, r)
+		}
+	}
+	if r := run(t, "cms", "comment", "update", "asset", "a1", "c1", "--yes"); r.code == 0 {
+		t.Fatalf("without -c: %+v", r)
+	}
+	if n := len(api.requests()); n != 0 {
+		t.Fatalf("made %d requests with bad arguments", n)
+	}
+
+	if r := run(t, "cms", "comment", "list", "item", "it1", "-m", "parks", "--json=id,content"); r.code != 0 || !strings.Contains(r.out, `"content": "Checked"`) {
+		t.Fatalf("list item: %+v", r)
+	}
+	if r := run(t, "cms", "comment", "list", "asset", "a1", "--json=id"); r.code != 0 || strings.TrimSpace(r.out) != "[]" {
+		t.Fatalf("list asset: %+v", r)
+	}
+	if r := runTTY(t, "cms", "comment", "list", "item", "it1", "-m", "parks"); r.code != 0 || !strings.Contains(r.out, "integration") {
+		t.Fatalf("list human: %+v", r)
+	}
+	if r := run(t, "cms", "comment", "update", "item", "it1", "c1", "-m", "parks", "-c", "Again", "--yes"); r.code != 0 {
+		t.Fatalf("update item: %+v", r)
+	}
+	if r := run(t, "cms", "comment", "edit", "asset", "a1", "c1", "-c", "Fine", "--yes"); r.code != 0 {
+		t.Fatalf("edit asset: %+v", r)
+	}
+	if b := changes(api); b[0].Body["content"] != "Again" || b[1].Body["content"] != "Fine" {
+		t.Fatalf("bodies: %+v", b)
+	}
+	if r := run(t, "cms", "comment", "delete", "item", "it1", "c1", "-m", "parks", "--confirm", "c1"); r.code != 0 || !strings.Contains(r.errOut, "Deleted comment c1") {
+		t.Fatalf("delete item: %+v", r)
+	}
+	if r := runInput(t, "c1\n", "cms", "comment", "delete", "asset", "a1", "c1"); r.code != 0 {
+		t.Fatalf("delete asset: %+v", r)
+	}
+}
+
 func TestNewCommandsRefusedInSafeMode(t *testing.T) {
 	api := newFakeServer(t, nil)
 	setup(t, api, envvar.Map{"REEARTH_CMS_SAFE_MODE": "true"})
@@ -158,6 +215,8 @@ func TestNewCommandsRefusedInSafeMode(t *testing.T) {
 		{"asset", "delete", "a1", "--confirm", "a1"},
 		{"model", "import", "parks", "--asset", "a1", "--format", "json", "--strategy", "update", "--yes"},
 		{"model", "import", "parks", "--asset", "a1", "--format", "json", "--strategy", "upsert", "--yes"},
+		{"comment", "update", "asset", "a1", "c1", "-c", "x", "--yes"},
+		{"comment", "delete", "asset", "a1", "c1", "--confirm", "c1"},
 	} {
 		if r := run(t, append([]string{"cms"}, args...)...); r.code == 0 || !strings.Contains(r.errOut, "safe mode") {
 			t.Errorf("%v: %+v", args, r)
@@ -207,6 +266,19 @@ func TestModelImportBadFile(t *testing.T) {
 	}
 	if n := len(api.requests()); n != 0 {
 		t.Fatalf("made %d requests", n)
+	}
+}
+
+// A comment over several lines stays on one row of the table.
+func TestCommentListMultiline(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"GET /api/ws1/projects/proj/assets/a1/comments": reply(map[string]any{"comments": []any{
+			map[string]any{"id": "c1", "content": "first line\nsecond line"}}}),
+	})
+	setup(t, api, nil)
+	r := run(t, "cms", "comment", "list", "asset", "a1")
+	if r.code != 0 || !strings.Contains(r.out, "first line second line") || strings.Count(strings.TrimSpace(r.out), "\n") != 0 {
+		t.Fatalf("%+v", r)
 	}
 }
 

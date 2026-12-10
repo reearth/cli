@@ -97,7 +97,7 @@ The CMS integration API accepts both user JWTs and integration tokens, so the CM
 - Times are relative on a TTY ("2 hours ago") and RFC 3339 elsewhere (`p.Time`). Long IDs are shortened on a TTY only (`p.ShortID`).
 - Errors are `*cmdutil.Error` values with a stable `code`, a `message` and an optional `hint`. Their exit codes are 1 (general error), 2 (invalid usage), 4 (authentication), 5 (not found) and 8 (cancelled). With `--json`, `--jq` or `-o json|ndjson`, errors are printed to stderr as JSON, even when the flags themselves fail to parse.
 - Only prompt when `f.IO.CanPrompt()` is true. Otherwise fail with an error that names the flag to pass. Destructive actions go through `f.Confirm`, which honors `--yes`.
-- A delete that cannot be undone, because the product has no trash, is the exception: `--yes` is not enough, because it is easily passed out of habit. On a terminal the user types the name as given; otherwise the command takes it again with `--confirm <name>`. CMS `project delete`, `model delete` and `asset delete` do this; for an asset, which has no name, the user types its ID.
+- A delete that cannot be undone, because the product has no trash, is the exception: `--yes` is not enough, because it is easily passed out of habit. On a terminal the user types the name as given; otherwise the command takes it again with `--confirm <name>`. CMS `project delete`, `model delete`, `asset delete` and `comment delete` do this; for an asset or a comment, which has no name, the user types its ID.
 
 ## Look and feel
 
