@@ -73,9 +73,39 @@ install -m 0755 "$tmp/reearth" "$INSTALL_DIR/reearth" 2>/dev/null || {
 }
 
 printf '  \033[32m✓\033[0m Installed reearth %s to %s\n' "$version" "$INSTALL_DIR/reearth" >&2
+# The tip names the startup file of the user's login shell ($SHELL; this
+# script itself runs under sh): zsh, the macOS default, never reads
+# ~/.profile. The file is not edited for the user.
+path_tip() {
+  line="export PATH=\"$INSTALL_DIR:\$PATH\""
+  shell="${SHELL:-}"
+  case "${shell##*/}" in
+    zsh) rc="${ZDOTDIR:-~}/.zshrc" ;;
+    bash)
+      # Terminal.app opens login shells, which read only the first of these
+      # that exists; creating ~/.bash_profile would hide an existing ~/.profile.
+      if [ "$os" = darwin ]; then
+        rc="~/.profile"
+        for f in .bash_profile .bash_login; do
+          if [ -f "$HOME/$f" ]; then rc="~/$f"; break; fi
+        done
+      else
+        rc="~/.bashrc"
+      fi ;;
+    fish)
+      say "Add $INSTALL_DIR to your PATH:"
+      say "  fish_add_path $INSTALL_DIR"
+      return ;;
+    *) rc="~/.profile" ;;
+  esac
+  say "Add $INSTALL_DIR to your PATH:"
+  say "  echo '$line' >> $rc"
+  say "Then open a new terminal, or run this to use reearth in this one:"
+  say "  $line"
+}
+
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
-  *) say "Add $INSTALL_DIR to your PATH, e.g.:"
-     say "  echo 'export PATH=\"$INSTALL_DIR:\$PATH\"' >> ~/.profile" ;;
+  *) path_tip ;;
 esac
 say "Get started with: reearth login"
