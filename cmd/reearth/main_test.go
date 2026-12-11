@@ -12,15 +12,21 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/reearth/cli/internal/cmdref"
 	"github.com/reearth/cli/products/visualizer"
 	"github.com/reearth/cli/sdk/app"
+	"github.com/reearth/cli/sdk/build"
 	"github.com/reearth/cli/sdk/cmdtree"
+	"github.com/reearth/cli/sdk/config"
 	"github.com/reearth/cli/sdk/envvar"
 	"github.com/reearth/cli/sdk/envvar/envvartest"
 	"github.com/reearth/cli/sdk/iostreams"
 )
 
-var updateGolden = flag.Bool("update", false, "rewrite testdata/commands.json from the current command tree")
+var (
+	updateGolden = flag.Bool("update", false, "rewrite testdata/commands.json from the current command tree")
+	referenceOut = flag.String("reference", "", "write the command reference to this file")
+)
 
 func newRoot(t *testing.T) *cobra.Command {
 	t.Helper()
@@ -61,6 +67,48 @@ func TestCommandSurface(t *testing.T) {
 	}
 	if !bytes.Equal(bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n")), b) {
 		t.Errorf("the command surface changed; review the diff of %s after running `make golden`", golden)
+	}
+}
+
+// TestCommandReference renders the command reference published at
+// cli.reearth.io. .github/workflows/pages.yml runs it on the latest release
+// with -reference to write the page; `make reference` writes it for a look
+// in the browser. Without -reference, it checks the page renders.
+func TestCommandReference(t *testing.T) {
+	cmds := cmdtree.Walk(newRoot(t))
+	// The config command's Long names the config file, whose path differs
+	// by machine (here, a temporary directory).
+	for i := range cmds {
+		cmds[i].Long = strings.ReplaceAll(cmds[i].Long, config.Path(), "the config file (`reearth config path` prints where it is)")
+	}
+	version := ""
+	if !build.IsDev() {
+		version = build.Version
+	}
+	b, err := cmdref.HTML(cmds, version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The page is published: no path of this machine may show up on it.
+	if tmp := filepath.Dir(config.Dir()); bytes.Contains(b, []byte(tmp)) {
+		t.Errorf("the page contains the path %s", tmp)
+	}
+	// Every command needs its own anchor for the links to work.
+	ids := map[string]bool{}
+	for _, m := range regexp.MustCompile(` id="([^"]+)"`).FindAllSubmatch(b, -1) {
+		if id := string(m[1]); ids[id] {
+			t.Errorf("anchor %q is used twice", id)
+		} else {
+			ids[id] = true
+		}
+	}
+	if *referenceOut != "" {
+		if err := os.MkdirAll(filepath.Dir(*referenceOut), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(*referenceOut, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

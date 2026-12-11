@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Re:Earth CLI · Command reference</title>
+<!-- Generated from the command tree by internal/cmdref; see .github/workflows/pages.yml. -->
+<style>
+  :root { --bg: #fafaf9; --fg: #1c1917; --muted: #57534e; --code: #f5f5f4; --line: #e7e5e4; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0c0a09; --fg: #fafaf9; --muted: #a8a29e; --code: #1c1917; --line: #292524; } }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.6 system-ui, sans-serif; background: var(--bg); color: var(--fg); margin: 0; }
+  a { color: inherit; }
+  code, pre { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  code { background: var(--code); padding: .1em .3em; border-radius: 4px; }
+  pre { background: var(--code); padding: .75rem 1rem; border-radius: 8px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  .layout { display: flex; max-width: 72rem; margin: 0 auto; }
+  nav { width: 17rem; flex: none; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 2rem 1rem; border-right: 1px solid var(--line); font-size: 13px; }
+  nav ul { list-style: none; margin: 0 0 1rem; padding: 0; }
+  nav li { margin: .1rem 0; }
+  nav a { text-decoration: none; color: var(--muted); }
+  nav a:hover { color: var(--fg); }
+  nav .group, nav .d1 a { font-weight: 600; color: var(--fg); }
+  nav .d2 { padding-left: .75rem; } nav .d3 { padding-left: 1.5rem; } nav .d4 { padding-left: 2.25rem; }
+  main { flex: 1; min-width: 0; padding: 2rem 2rem 6rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.25rem; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  h2 a { text-decoration: none; }
+  h3 { font-size: 1.05rem; margin: 2.5rem 0 .25rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  h3 a { text-decoration: none; }
+  .muted { color: var(--muted); }
+  .short { margin: 0 0 .75rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: .35rem .5rem; border-bottom: 1px solid var(--line); }
+  td:first-child { white-space: nowrap; }
+  h4 { font-size: .9rem; color: var(--muted); margin: 1.25rem 0 .5rem; }
+  @media (max-width: 48rem) { .layout { display: block; } nav { position: static; width: auto; height: auto; border-right: none; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <ul><li><a class="group" href="#install">Install</a></li><li><a class="group" href="#global-flags">Global flags</a></li></ul>
+{{- range .Groups}}
+  <ul>
+  {{- range .Commands}}
+    <li class="d{{.Depth}}"><a href="#{{anchor .Path}}">{{.Label}}</a></li>
+  {{- end}}
+  </ul>
+{{- end}}
+{{- if .Topics}}
+  <ul>
+    <li><a class="group" href="#help-topics">Help topics</a></li>
+  {{- range .Topics}}
+    <li class="d2"><a href="#{{anchor .Path}}">{{.Label}}</a></li>
+  {{- end}}
+  </ul>
+{{- end}}
+</nav>
+<main>
+  <h1>Re:Earth CLI</h1>
+  <p class="muted">The command-line interface for Re:Earth. This is the reference of every command of <code>{{.Root.Path}}</code>, generated from the CLI itself; in a terminal, <code>{{.Root.Path}} &lt;command&gt; --help</code> shows the same information.{{with .Version}} This page is for version {{.}}.{{end}} Source: <a href="https://github.com/reearth/cli">github.com/reearth/cli</a></p>
+  {{- with .Root.Long}}{{prose .}}{{end}}
+
+  <h2 id="install">Install</h2>
+  <pre><code>brew install reearth/tap/reearth                    # macOS / Linux
+winget install Reearth.Reearth                      # Windows
+scoop bucket add reearth https://github.com/reearth/scoop-bucket
+scoop install reearth                               # Windows
+curl -fsSL https://cli.reearth.io/install.sh | sh   # macOS / Linux, no package manager</code></pre>
+  <p>Other ways to install are in the <a href="https://github.com/reearth/cli#install">README</a>.</p>
+
+  <h2 id="global-flags">Global flags</h2>
+  <p>These flags work with every command.</p>
+  {{template "flags" .Global}}
+  {{- with .RootOnly}}
+  <h4>Flags of <code>{{$.Root.Path}}</code> alone</h4>
+  {{template "flags" .}}
+  {{- end}}
+{{- range .Groups}}
+  {{- range .Commands}}
+  {{template "command" .}}
+  {{- end}}
+{{- end}}
+{{- if .Topics}}
+
+  <h2 id="help-topics">Help topics</h2>
+  {{- range .Topics}}
+  <section id="{{anchor .Path}}">
+    <h3><a href="#{{anchor .Path}}">{{.Usage}}</a></h3>
+    <p class="short">{{.Short}}</p>
+    {{prose .Long}}
+  </section>
+  {{- end}}
+{{- end}}
+</main>
+</div>
+</body>
+</html>
+{{define "command"}}<section id="{{anchor .Path}}">
+    {{- if eq .Depth 1}}
+    <h2><a href="#{{anchor .Path}}">{{.Path}}</a></h2>
+    {{- else}}
+    <h3><a href="#{{anchor .Path}}">{{.Path}}</a></h3>
+    {{- end}}
+    <p class="short">{{.Short}}</p>
+    <pre><code>{{.Usage}}</code></pre>
+    {{- if .Aliases}}
+    <p class="muted">Aliases: {{range $i, $a := .Aliases}}{{if $i}}, {{end}}<code>{{$a}}</code>{{end}}</p>
+    {{- end}}
+    {{- with .Long}}
+    {{prose .}}
+    {{- end}}
+    {{- if .Flags}}
+    <h4>Flags</h4>
+    {{template "flags" .Flags}}
+    {{- end}}
+    {{- range .Inherited}}
+    <h4>Flags of <code>{{.From}}</code></h4>
+    {{template "flags" .Flags}}
+    {{- end}}
+    {{- with .Example}}
+    <h4>Examples</h4>
+    <pre><code>{{.}}</code></pre>
+    {{- end}}
+  </section>{{end}}
+{{define "flags"}}<table>
+    <thead><tr><th>Flag</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+    <tbody>
+    {{- range .}}
+      <tr><td><code>{{flag .}}</code></td><td>{{.Type}}</td><td>{{with .Default}}<code>{{.}}</code>{{end}}</td><td>{{.Usage}}</td></tr>
+    {{- end}}
+    </tbody>
+  </table>{{end}}
