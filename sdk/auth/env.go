@@ -4,6 +4,8 @@ package auth
 
 import (
 	"fmt"
+	"net"
+	"net/url"
 	"sort"
 	"strings"
 
@@ -75,13 +77,17 @@ func ResolveEnv(cfg *config.Config, name string) (*Env, error) {
 		name = EnvProd
 	}
 	var env *Env
+	// from says where the domain is set, for the error about an insecure one.
+	var from string
 	if c, ok := cfg.Envs[name]; ok {
 		env = &Env{Name: name, Domain: c.Auth.Domain, ClientID: c.Auth.ClientID, Audience: c.Auth.Audience, ProductURLs: map[string]string{}}
 		for p, pc := range c.Products {
 			env.ProductURLs[p] = pc.BaseURL
 		}
+		from = "envs." + name + ".auth.domain in " + config.Path()
 	} else if b, ok := builtinEnvs()[name]; ok {
 		env = b
+		from = "this build"
 	} else {
 		return nil, cmdutil.NewError(cmdutil.ExitUsage, "env.unknown",
 			fmt.Sprintf("unknown environment %q", name),
@@ -91,6 +97,7 @@ func ResolveEnv(cfg *config.Config, name string) (*Env, error) {
 	if dev {
 		if v := envvar.Get("REEARTH_AUTH_DOMAIN"); v != "" {
 			env.Domain = v
+			from = "REEARTH_AUTH_DOMAIN"
 		}
 		if v := envvar.Get("REEARTH_AUTH_CLIENT_ID"); v != "" {
 			env.ClientID = v
@@ -108,12 +115,55 @@ func ResolveEnv(cfg *config.Config, name string) (*Env, error) {
 			fmt.Sprintf("environment %q is not configured in this build", name), hint)
 	}
 	env.Domain = normalizeDomain(env.Domain)
+	// Every request to the auth server carries a code or a token. This also
+	// stops token accounts on such an environment, which never call it; an
+	// http:// environment is refused as a whole rather than in part.
+	if !SecureURL(env.Domain) {
+		return nil, InsecureURLError("env.insecure_url", fmt.Sprintf("the auth domain of environment %q", name), env.Domain, from)
+	}
 	return env, nil
+}
+
+// SecureURL reports whether credentials may be sent to raw: an https:// URL,
+// or an http:// one whose host is a loopback address, such as a mock server
+// on this machine.
+func SecureURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return true
+	case "http":
+		return isLoopback(u.Hostname())
+	}
+	return false
+}
+
+// InsecureURLError is the error for a URL that SecureURL refuses. what names
+// the URL, and from where it is set, for the hint.
+func InsecureURLError(code, what, raw, from string) error {
+	shown := raw
+	if u, err := url.Parse(raw); err == nil {
+		shown = u.Redacted()
+	}
+	return cmdutil.NewError(cmdutil.ExitError, code,
+		fmt.Sprintf("%s is %s; credentials are sent only to https:// URLs", what, shown),
+		"set an https:// URL in "+from+" (http:// works only for localhost)")
+}
+
+func isLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 func normalizeDomain(d string) string {
 	d = strings.TrimRight(d, "/")
-	if !strings.HasPrefix(d, "https://") && !strings.HasPrefix(d, "http://") {
+	if l := strings.ToLower(d); !strings.HasPrefix(l, "https://") && !strings.HasPrefix(l, "http://") {
 		d = "https://" + d
 	}
 	return d

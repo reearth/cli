@@ -66,7 +66,7 @@ Auth0 settings for the CLI application:
 - Callback URLs: `http://127.0.0.1:8085/callback`, `http://127.0.0.1:8086/callback` and `http://127.0.0.1:8087/callback`. Auth0 matches the port exactly, including for loopback addresses, and does not support port wildcards, so each port must be listed.
 - Grants: Authorization Code, Device Code and Refresh Token, with refresh token rotation enabled
 
-The client ID of a public client is not a secret. It is still injected at build time (`-ldflags -X`) from repository secrets, so that the values for each environment are kept in one place. In development builds (see [Development](#development)), `REEARTH_AUTH_DOMAIN`, `REEARTH_AUTH_CLIENT_ID` and `REEARTH_AUTH_AUDIENCE` override these values for every environment. Release builds ignore these variables. Users can define other environments, such as on-premises installations, under `envs:` in the config file.
+The client ID of a public client is not a secret. It is still injected at build time (`-ldflags -X`) from repository secrets, so that the values for each environment are kept in one place. In development builds (see [Development](#development)), `REEARTH_AUTH_DOMAIN`, `REEARTH_AUTH_CLIENT_ID` and `REEARTH_AUTH_AUDIENCE` override these values for every environment. Release builds ignore these variables. Users can define other environments, such as on-premises installations, under `envs:` in the config file. Their auth domain and product base URLs must be https:// (http:// only for a loopback host, for a local mock server), because codes and tokens are sent to them; `auth.SecureURL` checks this, and the auth server client refuses redirects to another origin.
 
 ### Storing credentials
 
