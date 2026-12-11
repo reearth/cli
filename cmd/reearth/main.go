@@ -10,7 +10,6 @@ import (
 	"github.com/reearth/cli/internal/extension"
 	"github.com/reearth/cli/internal/update"
 	"github.com/reearth/cli/products/cms"
-	"github.com/reearth/cli/products/hello"
 	"github.com/reearth/cli/products/visualizer"
 	"github.com/reearth/cli/sdk/app"
 	"github.com/reearth/cli/sdk/build"
@@ -40,7 +39,6 @@ func options() app.Options {
 	return app.Options{
 		Name: name,
 		Products: []core.Product{
-			hello.Product{},
 			visualizer.Product{},
 			cms.Product{},
 		},

@@ -13,7 +13,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/reearth/cli/products/hello"
 	"github.com/reearth/cli/sdk/app"
 	"github.com/reearth/cli/sdk/cmdutil"
 	"github.com/reearth/cli/sdk/core"
@@ -22,7 +21,7 @@ import (
 	"github.com/reearth/cli/sdk/iostreams"
 )
 
-var unified = app.Options{Name: "reearth", Products: []core.Product{hello.Product{}}}
+var unified = app.Options{Name: "reearth", Products: []core.Product{hello{}}}
 
 type result struct {
 	out, errOut string
@@ -220,7 +219,7 @@ func TestSkillsInstall(t *testing.T) {
 }
 
 // skillProduct is hello with skills, for testing product skills.
-type skillProduct struct{ hello.Product }
+type skillProduct struct{ hello }
 
 func (skillProduct) Skills() []core.Skill {
 	return []core.Skill{
@@ -323,7 +322,7 @@ func TestHelpTopics(t *testing.T) {
 
 func TestStandalone(t *testing.T) {
 	setup(t)
-	o := app.Options{Name: "reearth-hello", Products: []core.Product{hello.Product{}}, Standalone: true}
+	o := app.Options{Name: "reearth-hello", Products: []core.Product{hello{}}, Standalone: true}
 	if r := run(t, o, "", nil, "world"); r.out != "Hello, world!\n" {
 		t.Fatalf("%+v", r)
 	}

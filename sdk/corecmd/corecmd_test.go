@@ -11,7 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/reearth/cli/products/hello"
+	"github.com/spf13/cobra"
+
 	"github.com/reearth/cli/sdk/app"
 	"github.com/reearth/cli/sdk/cmdutil"
 	"github.com/reearth/cli/sdk/config"
@@ -21,7 +22,7 @@ import (
 	"github.com/reearth/cli/sdk/iostreams"
 )
 
-var opts = app.Options{Name: "reearth", Products: []core.Product{hello.Product{}}}
+var opts = app.Options{Name: "reearth", Products: []core.Product{hello{}}}
 
 type result struct {
 	out, errOut string
@@ -262,4 +263,13 @@ func TestLoginKeepsDefaultsOnlyForTheSameUser(t *testing.T) {
 	if d := defaults(); d != nil {
 		t.Fatalf("other user: defaults = %v", d)
 	}
+}
+
+// hello is a product with no commands, for the tests of saved defaults.
+type hello struct{}
+
+func (hello) Name() string  { return "hello" }
+func (hello) Short() string { return "Test product" }
+func (hello) Command(*core.Factory) *cobra.Command {
+	return &cobra.Command{Use: "hello", Short: "Test product"}
 }
