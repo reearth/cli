@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0 # the changelog needs the full history
           persist-credentials: false
 
-      - uses: actions/setup-go@v7.0.0
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
           cache: false # never restore caches into a release build
@@ -47,7 +47,7 @@ jobs:
       # GITHUB_TOKEN can only write to this repository. Publishing to the
       # Homebrew tap and the Scoop bucket uses the org's reearth-app
       # installation, with a token narrowed to those repositories.
-      - uses: actions/create-github-app-token@v3.2.0
+      - uses: actions/create-github-app-token@v3.4.0
         id: app-token
         with:
           app-id: ${{ vars.GH_APP_ID }}
@@ -55,9 +55,9 @@ jobs:
           owner: reearth
           repositories: homebrew-tap,scoop-bucket
 
-      - uses: sigstore/cosign-installer@v4.1.2
+      - uses: sigstore/cosign-installer@v4.1.4
 
-      - uses: goreleaser/goreleaser-action@v7.2.3
+      - uses: goreleaser/goreleaser-action@v7.3.0
         with:
           distribution: goreleaser
           version: v2.18.2
