@@ -802,7 +802,7 @@
   {
     "path": "reearth cms model",
     "usage": "reearth cms model [flags]",
-    "short": "List, show, create, update and delete models, and show their fields",
+    "short": "List, show, create, update, delete, copy and import into models, and show their fields",
     "runnable": false
   },
   {
@@ -829,6 +829,9 @@
     "path": "reearth cms model get",
     "usage": "reearth cms model get \u003cmodel-id-or-key\u003e [flags]",
     "short": "Show a model by ID or key",
+    "aliases": [
+      "view"
+    ],
     "runnable": true
   },
   {
@@ -890,6 +893,63 @@
         "name": "confirm",
         "type": "string",
         "usage": "The model again, to delete without a prompt"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms model copy",
+    "usage": "reearth cms model copy \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Copy a model to a new model in the same project",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "key",
+        "type": "string",
+        "usage": "Key of the new model, unique in the project (required)"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "usage": "Name of the new model (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms model import",
+    "usage": "reearth cms model import \u003cmodel-id-or-key\u003e [flags]",
+    "short": "Import items into a model from a JSON or GeoJSON file",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "asset",
+        "type": "string",
+        "usage": "ID of an asset to import"
+      },
+      {
+        "name": "file",
+        "shorthand": "f",
+        "type": "string",
+        "usage": "JSON or GeoJSON file to import"
+      },
+      {
+        "name": "format",
+        "type": "string",
+        "usage": "File format: json or geojson (required)"
+      },
+      {
+        "name": "geometry-field",
+        "type": "string",
+        "usage": "Key of the field for each feature's geometry (GeoJSON)"
+      },
+      {
+        "name": "mutate-schema",
+        "type": "bool",
+        "usage": "Add fields the model does not have"
+      },
+      {
+        "name": "strategy",
+        "type": "string",
+        "usage": "What to do with the items: insert, update or upsert (required)"
       }
     ]
   },
@@ -997,7 +1057,7 @@
   {
     "path": "reearth cms item",
     "usage": "reearth cms item [flags]",
-    "short": "List, show, create, update, delete, publish and unpublish items",
+    "short": "List, show, create, update, delete, publish, unpublish and export items",
     "runnable": false
   },
   {
@@ -1055,6 +1115,9 @@
     "path": "reearth cms item get",
     "usage": "reearth cms item get \u003citem-id\u003e [flags]",
     "short": "Show an item, with the data of its assets",
+    "aliases": [
+      "view"
+    ],
     "runnable": true,
     "flags": [
       {
@@ -1129,6 +1192,9 @@
     "path": "reearth cms item update",
     "usage": "reearth cms item update \u003citem-id\u003e [flags]",
     "short": "Update the given fields of an item",
+    "aliases": [
+      "edit"
+    ],
     "runnable": true,
     "flags": [
       {
@@ -1228,9 +1294,45 @@
     ]
   },
   {
+    "path": "reearth cms item export",
+    "usage": "reearth cms item export [flags]",
+    "short": "Write the items of a model to stdout as CSV or GeoJSON",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "format",
+        "type": "string",
+        "usage": "Output format: csv or geojson (required)"
+      },
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key (required)"
+      },
+      {
+        "name": "page",
+        "type": "int",
+        "default": "1",
+        "usage": "Page number"
+      },
+      {
+        "name": "per-page",
+        "type": "int",
+        "default": "50",
+        "usage": "Results per page"
+      },
+      {
+        "name": "ref",
+        "type": "string",
+        "usage": "Which version of the items: latest or public"
+      }
+    ]
+  },
+  {
     "path": "reearth cms asset",
     "usage": "reearth cms asset [flags]",
-    "short": "List, show, upload and download assets",
+    "short": "List, show, upload, download and delete assets",
     "runnable": false
   },
   {
@@ -1272,6 +1374,9 @@
     "path": "reearth cms asset get",
     "usage": "reearth cms asset get \u003casset-id\u003e [flags]",
     "short": "Show an asset",
+    "aliases": [
+      "view"
+    ],
     "runnable": true
   },
   {
@@ -1312,9 +1417,22 @@
     "runnable": true
   },
   {
+    "path": "reearth cms asset delete",
+    "usage": "reearth cms asset delete \u003casset-id\u003e [flags]",
+    "short": "Delete an asset",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The asset ID again, to delete without a prompt"
+      }
+    ]
+  },
+  {
     "path": "reearth cms comment",
     "usage": "reearth cms comment [flags]",
-    "short": "Comment on items and assets",
+    "short": "Comment on items and assets, and list, update and delete comments",
     "runnable": false
   },
   {
@@ -1348,6 +1466,62 @@
         "shorthand": "c",
         "type": "string",
         "usage": "Comment text (required)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms comment list",
+    "usage": "reearth cms comment list \u003citem|asset\u003e \u003cid\u003e [flags]",
+    "short": "List the comments on an item or an asset",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key of the item (required for an item)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms comment update",
+    "usage": "reearth cms comment update \u003citem|asset\u003e \u003cid\u003e \u003ccomment-id\u003e [flags]",
+    "short": "Change the text of a comment on an item or an asset",
+    "aliases": [
+      "edit"
+    ],
+    "runnable": true,
+    "flags": [
+      {
+        "name": "content",
+        "shorthand": "c",
+        "type": "string",
+        "usage": "New comment text (required)"
+      },
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key of the item (required for an item)"
+      }
+    ]
+  },
+  {
+    "path": "reearth cms comment delete",
+    "usage": "reearth cms comment delete \u003citem|asset\u003e \u003cid\u003e \u003ccomment-id\u003e [flags]",
+    "short": "Delete a comment on an item or an asset",
+    "runnable": true,
+    "flags": [
+      {
+        "name": "confirm",
+        "type": "string",
+        "usage": "The comment ID again, to delete without a prompt"
+      },
+      {
+        "name": "model",
+        "shorthand": "m",
+        "type": "string",
+        "usage": "Model ID or key of the item (required for an item)"
       }
     ]
   },

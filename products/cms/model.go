@@ -19,16 +19,19 @@ import (
 func newCmdModel(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "model",
-		Short: "List, show, create, update and delete models, and show their fields",
-		Long: `List, show, create, update and delete the models of a project (-p), and
-show their fields. A model is given by its ID or its key.
+		Short: "List, show, create, update, delete, copy and import into models, and show their fields",
+		Long: `List, show, create, update, delete and copy the models of a project (-p),
+import items into them, and show their fields. A model is given by its ID or
+its key.
 
-update asks for confirmation unless --yes is passed. delete cannot be
-undone, so --yes is not enough: it asks you to type the name, or takes it
-with --confirm <name>. Both are refused in safe mode (see ` + "`reearth cms --help`" + `).`,
+update, and import with --strategy update or upsert, ask for confirmation
+unless --yes is passed. delete cannot be undone, so --yes is not enough: it
+asks you to type the name, or takes it with --confirm <name>. All three are
+refused in safe mode (see ` + "`reearth cms --help`" + `).`,
 	}
 	cmd.AddCommand(newCmdModelList(f, o), newCmdModelGet(f, o), newCmdModelCreate(f, o),
-		newCmdModelUpdate(f, o), newCmdModelDelete(f, o), newCmdModelSchema(f, o))
+		newCmdModelUpdate(f, o), newCmdModelDelete(f, o), newCmdModelCopy(f, o),
+		newCmdModelImport(f, o), newCmdModelSchema(f, o))
 	return cmd
 }
 
@@ -88,8 +91,10 @@ func newCmdModelList(f *core.Factory, o *globalOptions) *cobra.Command {
 
 func newCmdModelGet(f *core.Factory, o *globalOptions) *cobra.Command {
 	return &cobra.Command{
-		Use:   "get <model-id-or-key>",
-		Short: "Show a model by ID or key",
+		Use: "get <model-id-or-key>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"view"},
+		Short:   "Show a model by ID or key",
 		Example: `  $ reearth cms model get 01j...
   $ reearth cms model get parks -p my-project`,
 		Args: cobra.ExactArgs(1),
@@ -281,6 +286,59 @@ elsewhere, pass it again with --confirm.`,
 		},
 	}
 	cmd.Flags().StringVar(&confirm, "confirm", "", "The model again, to delete without a prompt")
+	return cmd
+}
+
+// newCmdModelCopy copies a model. The API reference says the schema and the
+// items are copied; on dev (2026-12) only the schema was, which the CMS team
+// treats as a bug. The help leaves items out until the server is fixed.
+func newCmdModelCopy(f *core.Factory, o *globalOptions) *cobra.Command {
+	var name, key string
+	cmd := &cobra.Command{
+		Use:   "copy <model-id-or-key>",
+		Short: "Copy a model to a new model in the same project",
+		Long: `Copy a model to a new model in the same project, with the name and key
+given by --name and --key.`,
+		Example: `  $ reearth cms model copy parks --name "Parks (copy)" --key parks-copy
+  $ reearth cms model copy parks -p my-project --name "Parks 2" --key parks-2 --json=id,key`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			model := args[0]
+			if err := requireArg(model, "model"); err != nil {
+				return err
+			}
+			if name == "" || key == "" {
+				return cmdutil.FlagErrorf("--name and --key are required")
+			}
+			c, err := o.api(cmd.Context(), f, true)
+			if err != nil {
+				return err
+			}
+			f.IO.StartProgress("Copying the model…")
+			res, err := c.ModelCopyWithResponse(cmd.Context(), c.ws, c.project, model, cmsoapi.ModelCopyJSONRequestBody{
+				Name: &name,
+				Key:  &key,
+			})
+			f.IO.StopProgress()
+			what := "model " + model
+			if err != nil {
+				return apiError(err, what)
+			}
+			if err := checkStatus(res.StatusCode(), res.Body, what); err != nil {
+				return err
+			}
+			// Read as model get does, so both print the same fields.
+			var m cmsapi.Model
+			if err := json.Unmarshal(res.Body, &m); err != nil || m.ID == "" {
+				return unexpectedResponse(what)
+			}
+			f.IO.Success("Copied model %s to %s", model, m.ID)
+			return printModel(f, &m)
+		},
+	}
+	fl := cmd.Flags()
+	fl.StringVar(&name, "name", "", "Name of the new model (required)")
+	fl.StringVar(&key, "key", "", "Key of the new model, unique in the project (required)")
 	return cmd
 }
 

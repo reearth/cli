@@ -211,15 +211,23 @@ func TestUpdateAndDeleteEdgeCases(t *testing.T) {
 
 func TestViewAndEditAliases(t *testing.T) {
 	api := newFakeServer(t, map[string]http.HandlerFunc{
-		"GET /api/ws1/projects/city-parks":          reply(projectJSON),
-		"PATCH /api/ws1/projects/city-parks":        reply(projectJSON),
-		"PATCH /api/ws1/projects/proj/models/parks": reply(map[string]any{"id": "m1", "key": "parks"}),
+		"GET /api/ws1/projects/city-parks":                    reply(projectJSON),
+		"PATCH /api/ws1/projects/city-parks":                  reply(projectJSON),
+		"PATCH /api/ws1/projects/proj/models/parks":           reply(map[string]any{"id": "m1", "key": "parks"}),
+		"GET /api/ws1/projects/proj/models/parks":             reply(map[string]any{"id": "m1", "key": "parks"}),
+		"GET /api/ws1/projects/proj/models/parks/items/it1":   reply(item),
+		"PATCH /api/ws1/projects/proj/models/parks/items/it1": reply(item),
+		"GET /api/ws1/projects/proj/assets/a1":                reply(map[string]any{"id": "a1"}),
 	})
 	setup(t, api, nil)
 	for _, args := range [][]string{
 		{"project", "view", "city-parks"},
 		{"project", "edit", "city-parks", "--name", "x", "--yes"},
 		{"model", "edit", "parks", "--name", "x", "--yes"},
+		{"model", "view", "parks"},
+		{"item", "view", "it1", "-m", "parks"},
+		{"item", "edit", "it1", "-m", "parks", "-k", "title", "-t", "text", "-v", "x", "--yes"},
+		{"asset", "view", "a1"},
 	} {
 		if r := run(t, append([]string{"cms"}, args...)...); r.code != 0 {
 			t.Errorf("%v: %+v", args, r)

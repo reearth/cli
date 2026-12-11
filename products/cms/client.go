@@ -97,6 +97,12 @@ type api struct {
 // api returns the generated client. It calls the workspace-scoped API, so it
 // needs a workspace, and a project when withProject is set.
 func (o *globalOptions) api(ctx context.Context, f *core.Factory, withProject bool) (*api, error) {
+	return o.apiWith(ctx, f, withProject, nil)
+}
+
+// apiWith is api with the authenticated HTTP client passed through wrap,
+// when wrap is not nil.
+func (o *globalOptions) apiWith(ctx context.Context, f *core.Factory, withProject bool, wrap func(*http.Client) *http.Client) (*api, error) {
 	ws, err := o.requireWorkspace(f)
 	if err != nil {
 		return nil, err
@@ -110,6 +116,9 @@ func (o *globalOptions) api(ctx context.Context, f *core.Factory, withProject bo
 	hc, err := f.HTTPClient(ctx, Product{})
 	if err != nil {
 		return nil, err
+	}
+	if wrap != nil {
+		hc = wrap(hc)
 	}
 	base, err := f.BaseURL(Product{})
 	if err != nil {

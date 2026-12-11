@@ -17,9 +17,9 @@ import (
 func newCmdItem(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "item",
-		Short: "List, show, create, update, delete, publish and unpublish items",
-		Long: `List, show, create, update, delete, publish and unpublish the items of a
-model.
+		Short: "List, show, create, update, delete, publish, unpublish and export items",
+		Long: `List, show, create, update, delete, publish, unpublish and export the items
+of a model.
 
 A model is given by its ID or key with -m; commands on one item need it too,
 as the API reaches an item through its model. Field values
@@ -32,7 +32,7 @@ passed, and are refused in safe mode (see ` + "`reearth cms --help`" + `).`,
 	}
 	cmd.AddCommand(newCmdItemList(f, o), newCmdItemGet(f, o), newCmdItemCreate(f, o),
 		newCmdItemUpdate(f, o), newCmdItemDelete(f, o), newCmdItemPublish(f, o),
-		newCmdItemUnpublish(f, o))
+		newCmdItemUnpublish(f, o), newCmdItemExport(f, o))
 	return cmd
 }
 
@@ -151,8 +151,10 @@ func listItems(ctx context.Context, f *core.Factory, o *globalOptions, model, re
 func newCmdItemGet(f *core.Factory, o *globalOptions) *cobra.Command {
 	var model string
 	cmd := &cobra.Command{
-		Use:   "get <item-id>",
-		Short: "Show an item, with the data of its assets",
+		Use: "get <item-id>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"view"},
+		Short:   "Show an item, with the data of its assets",
 		Example: `  $ reearth cms item get 01j... -m parks
   $ reearth cms item get 01j... -m parks -p my-project`,
 		Args: cobra.ExactArgs(1),
@@ -268,8 +270,10 @@ func newCmdItemUpdate(f *core.Factory, o *globalOptions) *cobra.Command {
 		ff    fieldFlags
 	)
 	cmd := &cobra.Command{
-		Use:   "update <item-id>",
-		Short: "Update the given fields of an item",
+		Use: "update <item-id>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"edit"},
+		Short:   "Update the given fields of an item",
 		Example: `  $ reearth cms item update 01j... -m parks -k title -t text -v "Updated"
   $ reearth cms item update 01j... -m parks -K status -T select -V draft --yes`,
 		Args: cobra.ExactArgs(1),
@@ -414,5 +418,84 @@ func newCmdItemPublishing(f *core.Factory, o *globalOptions, unpublish bool) *co
 		},
 	}
 	addModelFlag(cmd, &model)
+	return cmd
+}
+
+func newCmdItemExport(f *core.Factory, o *globalOptions) *cobra.Command {
+	var (
+		model, format, ref string
+		page, perPage      int
+	)
+	cmd := &cobra.Command{
+		Use:   "export",
+		Short: "Write the items of a model to stdout as CSV or GeoJSON",
+		Long: `Write the items of a model (-m) to stdout as CSV or GeoJSON, as the CMS API
+makes them. The API returns one page of items at a time (--per-page, up to
+100) and does not say whether more follow: pass --page for the others.
+
+The output is the file itself, so --json and --jq do not apply.`,
+		Example: `  $ reearth cms item export -m parks --format csv > parks.csv
+  $ reearth cms item export -m parks --format geojson --ref public > parks.geojson
+  $ reearth cms item export -m parks --format csv --page 2 --per-page 100`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if format == "" {
+				return cmdutil.FlagErrorf("--format is required: csv or geojson")
+			}
+			if err := checkEnum("--format", format, "csv", "geojson"); err != nil {
+				return err
+			}
+			if err := checkEnum("--ref", ref, "latest", "public"); err != nil {
+				return err
+			}
+			if err := checkPage(page, perPage); err != nil {
+				return err
+			}
+			c, err := o.api(cmd.Context(), f, true)
+			if err != nil {
+				return err
+			}
+			f.IO.StartProgress("Exporting the items…")
+			var code int
+			var body []byte
+			if format == "csv" {
+				res, rerr := c.ItemsAsCSVWithResponse(cmd.Context(), c.ws, c.project, model, &cmsoapi.ItemsAsCSVParams{
+					Page: &page, PerPage: &perPage, Ref: optional(cmsoapi.ItemsAsCSVParamsRef(ref)),
+				})
+				if err = rerr; err == nil {
+					code, body = res.StatusCode(), res.Body
+				}
+			} else {
+				res, rerr := c.ItemsAsGeoJSONWithResponse(cmd.Context(), c.ws, c.project, model, &cmsoapi.ItemsAsGeoJSONParams{
+					Page: &page, PerPage: &perPage, Ref: optional(cmsoapi.ItemsAsGeoJSONParamsRef(ref)),
+				})
+				if err = rerr; err == nil {
+					code, body = res.StatusCode(), res.Body
+				}
+			}
+			f.IO.StopProgress()
+			what := "model " + model
+			if err != nil {
+				return apiError(err, what)
+			}
+			if err := checkStatus(code, body, what); err != nil {
+				return err
+			}
+			if _, err := f.IO.Out.Write(body); err != nil {
+				return writeFailed(err)
+			}
+			// The response says nothing of how many items there are, so a
+			// person is told that this is one page whether or not more follow.
+			if f.IO.IsStderrTTY() {
+				f.IO.Hint("this is page %d, up to %d items; pass --page %d for the next", page, perPage, page+1)
+			}
+			return nil
+		},
+	}
+	addModelFlag(cmd, &model)
+	fl := cmd.Flags()
+	fl.StringVar(&format, "format", "", "Output format: csv or geojson (required)")
+	fl.StringVar(&ref, "ref", "", "Which version of the items: latest or public")
+	addPageFlags(cmd, &page, &perPage)
 	return cmd
 }

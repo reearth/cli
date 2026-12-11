@@ -21,13 +21,18 @@ import (
 func newCmdAsset(f *core.Factory, o *globalOptions) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "asset",
-		Short: "List, show, upload and download assets",
-		Long: `List, show, upload and download the assets of a project.
+		Short: "List, show, upload, download and delete assets",
+		Long: `List, show, upload, download and delete the assets of a project.
 
 An asset is a file stored by CMS, such as an image or a GeoJSON file, that
-items refer to by its ID. Its content is downloaded from the asset's URL.`,
+items refer to by its ID. Its content is downloaded from the asset's URL.
+
+delete cannot be undone, so --yes is not enough: it asks you to type the
+asset ID, or takes it with --confirm <asset-id>. It is refused in safe mode
+(see ` + "`reearth cms --help`" + `).`,
 	}
-	cmd.AddCommand(newCmdAssetList(f, o), newCmdAssetGet(f, o), newCmdAssetCreate(f, o), newCmdAssetCat(f, o), newCmdAssetCp(f, o))
+	cmd.AddCommand(newCmdAssetList(f, o), newCmdAssetGet(f, o), newCmdAssetCreate(f, o), newCmdAssetCat(f, o), newCmdAssetCp(f, o),
+		newCmdAssetDelete(f, o))
 	return cmd
 }
 
@@ -101,7 +106,9 @@ func newCmdAssetList(f *core.Factory, o *globalOptions) *cobra.Command {
 
 func newCmdAssetGet(f *core.Factory, o *globalOptions) *cobra.Command {
 	return &cobra.Command{
-		Use:     "get <asset-id>",
+		Use: "get <asset-id>",
+		// view and edit are the CLI's verbs; cms keeps get and update.
+		Aliases: []string{"view"},
 		Short:   "Show an asset",
 		Example: `  $ reearth cms asset get 01j...`,
 		Args:    cobra.ExactArgs(1),
@@ -401,4 +408,49 @@ func download(ctx context.Context, f *core.Factory, a *cmsapi.Asset, w io.Writer
 		return n, failed(err)
 	}
 	return n, nil
+}
+
+func newCmdAssetDelete(f *core.Factory, o *globalOptions) *cobra.Command {
+	var confirm string
+	cmd := &cobra.Command{
+		Use:   "delete <asset-id>",
+		Short: "Delete an asset",
+		Long: `Delete an asset. It cannot be undone: the CMS has no trash.
+
+--yes is not enough. On a terminal, type the asset ID to confirm;
+elsewhere, pass it again with --confirm.`,
+		Example: `  $ reearth cms asset delete 01j...
+  $ reearth cms asset delete 01j... --confirm 01j...`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id := args[0]
+			if err := checkSafeMode(f, "asset delete"); err != nil {
+				return err
+			}
+			if err := requireArg(id, "asset"); err != nil {
+				return err
+			}
+			c, err := o.api(cmd.Context(), f, true)
+			if err != nil {
+				return err
+			}
+			if err := confirmByName(f, id, confirm,
+				fmt.Sprintf("This deletes asset %s in project %s. It cannot be undone.", id, c.project)); err != nil {
+				return err
+			}
+			f.IO.StartProgress("Deleting the asset…")
+			res, err := c.AssetDeleteWithResponse(cmd.Context(), c.ws, c.project, id)
+			f.IO.StopProgress()
+			what := "asset " + id
+			if err != nil {
+				return apiError(err, what)
+			}
+			if err := checkStatus(res.StatusCode(), res.Body, what); err != nil {
+				return err
+			}
+			return printDeleted(f, "asset", res.Body, what)
+		},
+	}
+	cmd.Flags().StringVar(&confirm, "confirm", "", "The asset ID again, to delete without a prompt")
+	return cmd
 }
