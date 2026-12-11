@@ -82,8 +82,16 @@ path_tip() {
   case "${shell##*/}" in
     zsh) rc="${ZDOTDIR:-~}/.zshrc" ;;
     bash)
-      # Terminal.app opens login shells, which read ~/.bash_profile, not ~/.bashrc.
-      if [ "$os" = darwin ]; then rc="~/.bash_profile"; else rc="~/.bashrc"; fi ;;
+      # Terminal.app opens login shells, which read only the first of these
+      # that exists; creating ~/.bash_profile would hide an existing ~/.profile.
+      if [ "$os" = darwin ]; then
+        rc="~/.profile"
+        for f in .bash_profile .bash_login; do
+          if [ -f "$HOME/$f" ]; then rc="~/$f"; break; fi
+        done
+      else
+        rc="~/.bashrc"
+      fi ;;
     fish)
       say "Add $INSTALL_DIR to your PATH:"
       say "  fish_add_path $INSTALL_DIR"
