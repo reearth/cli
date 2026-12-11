@@ -39,8 +39,7 @@ so that credentials are never sent to other hosts.
 -f key=value adds a string field and -F key=value adds a typed field
 (numbers, true, false, null). Fields go into the query string for GET and
 into a JSON body otherwise.`,
-		Example: `  $ reearth api hello /userinfo
-  $ reearth api cms /projects -F page=2 --jq '.projects[].alias'
+		Example: `  $ reearth api cms /projects -F page=2 --jq '.projects[].alias'
   $ reearth api cms /models/xxx/items -X POST --input item.json`,
 		Args: cobra.ExactArgs(2),
 		ValidArgsFunction: func(cmd *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {

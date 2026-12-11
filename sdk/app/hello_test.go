@@ -1,6 +1,4 @@
-// Package hello is a sample product showing how to plug a product CLI into
-// the Re:Earth CLI. It works as `reearth hello` and as `reearth-hello`.
-package hello
+package app_test
 
 import (
 	"encoding/json"
@@ -16,28 +14,25 @@ import (
 	"github.com/reearth/cli/sdk/output"
 )
 
-type Product struct{}
+// hello is a minimal product for these tests: world greets without a login,
+// and me calls the auth server's /userinfo as the current account.
+type hello struct{}
 
-var _ core.APIProduct = Product{}
+var _ core.APIProduct = hello{}
 
-func (Product) Name() string  { return "hello" }
-func (Product) Short() string { return "Sample product: greet, and call an API as yourself" }
+func (hello) Name() string  { return "hello" }
+func (hello) Short() string { return "Greet, and call an API as yourself" }
 
 // BaseURL points at the auth server so that `hello me` can call /userinfo
 // without any product backend.
-func (Product) BaseURL(env *auth.Env) string { return env.Domain }
+func (hello) BaseURL(env *auth.Env) string { return env.Domain }
 
-func (p Product) Command(f *core.Factory) *cobra.Command {
+func (p hello) Command(f *core.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "hello",
 		Short: p.Short(),
-		// A product's Long explains its concepts. --help shows it, and search
-		// matches it against the product's commands, so write it for agents too.
-		Long: `A sample product that shows how product commands behave.
-
-"world" prints a greeting and needs no login. "me" calls an API as the
-current account and prints your profile; it exits with code 4 when you are
-not logged in. Both support --json.`,
+		Long: `"world" prints a greeting and needs no login. "me" calls an API as the
+current account and prints your profile.`,
 	}
 	cmd.AddCommand(newCmdWorld(f), newCmdMe(f, p))
 	return cmd
@@ -93,15 +88,11 @@ type me struct {
 	UpdatedAt     string `json:"updated_at,omitempty"`
 }
 
-func newCmdMe(f *core.Factory, p Product) *cobra.Command {
+func newCmdMe(f *core.Factory, p hello) *cobra.Command {
 	return &cobra.Command{
 		Use:   "me",
 		Short: "Show your profile via an authenticated API call",
-		Long: `Call the OIDC userinfo endpoint with the current account.
-
-This shows the pattern every product follows: ask the Factory for an
-authenticated *http.Client. Token refresh and retries happen transparently.`,
-		Args: cobra.NoArgs,
+		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.HTTPClient(cmd.Context(), p)
 			if err != nil {

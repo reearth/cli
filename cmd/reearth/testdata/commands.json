@@ -62,31 +62,6 @@
     ]
   },
   {
-    "path": "reearth hello",
-    "usage": "reearth hello [flags]",
-    "short": "Sample product: greet, and call an API as yourself",
-    "runnable": false
-  },
-  {
-    "path": "reearth hello world",
-    "usage": "reearth hello world [name] [flags]",
-    "short": "Print a greeting",
-    "runnable": true,
-    "flags": [
-      {
-        "name": "shout",
-        "type": "bool",
-        "usage": "Greet loudly"
-      }
-    ]
-  },
-  {
-    "path": "reearth hello me",
-    "usage": "reearth hello me [flags]",
-    "short": "Show your profile via an authenticated API call",
-    "runnable": true
-  },
-  {
     "path": "reearth visualizer",
     "usage": "reearth visualizer [flags]",
     "short": "Manage Re:Earth Visualizer projects and develop plugins",

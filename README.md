@@ -4,8 +4,8 @@
 
 ```sh
 reearth login
-reearth hello world
-reearth hello me --json
+reearth visualizer project list -w <workspace>
+reearth cms item list -w <workspace> -p <project> -m <model> --json
 ```
 
 ## Install

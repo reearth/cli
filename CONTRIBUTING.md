@@ -171,7 +171,7 @@ Extensions follow the `gh extension` model with tighter rules. Binaries named `r
 
 6. Write examples as `$ reearth <product> ...`. They are rewritten automatically for the standalone binary.
 
-7. Add tests. `sdk/app/app_test.go` shows how to run commands end to end against fake servers, and `products/hello` is a minimal reference product.
+7. Add tests. `sdk/app/app_test.go` shows how to run commands end to end against fake servers.
 
 ## Development
 
