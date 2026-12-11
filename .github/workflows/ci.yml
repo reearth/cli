@@ -20,6 +20,10 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
+      - uses: step-security/harden-runner@v2.24.0
+        with:
+          egress-policy: audit
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -38,6 +42,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
+      # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
+      - uses: step-security/harden-runner@v2.24.0
+        with:
+          egress-policy: audit
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -52,6 +60,10 @@ jobs:
     # Builds every release artifact without publishing, to catch config breakage before tagging.
     runs-on: ubuntu-latest
     steps:
+      # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
+      - uses: step-security/harden-runner@v2.24.0
+        with:
+          egress-policy: audit
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
