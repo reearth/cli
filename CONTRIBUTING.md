@@ -34,8 +34,9 @@ sdk/                 the library that products build on
   docs/              docs.reearth.io through llms-full.txt: download, cache, page split, search
 products/<name>/     product commands
   skills/reearth-<skill>/ agent skills for building on the product (SKILL.md), embedded in the binary
-internal/            features of the distributed binary only: self-update, extensions
-docs/                GitHub Pages (install.sh, served at cli.reearth.io)
+internal/            features of the distributed binary only: self-update, extensions;
+                     and cmdref, which renders the command reference (tests only)
+docs/                files served at cli.reearth.io (install.sh); the top page is the command reference
 ```
 
 Dependencies point one way only: `cmd` → `products` → `sdk`. `sdk` never imports `products` or `internal`, and products never import each other. golangci-lint (depguard) enforces this. A product that splits into subpackages needs a depguard rule of its own; see `.golangci.yml`.
@@ -131,6 +132,8 @@ Agents learn the CLI from the CLI itself. There are no separate docs to keep in 
 - cobra's completion commands and the flags cobra adds (`--version`) are not linted: cobra writes their text.
 
 `cmd/reearth/testdata/commands.json` pins every command, alias, argument and flag of the distributed binary, including the `completion` command and `--version` that cobra adds when the CLI runs (`cmdtree.InitDefaults`). When a change touches the command tree, run `make golden` and commit the diff. Reviewers read that diff to spot renamed or removed commands and flags, which break users' scripts.
+
+The top page of https://cli.reearth.io is the command reference: each command's usage, description, flags and examples, generated from the same tree with `internal/cmdref`, so `Long` and `Example` are published on the web too. `.github/workflows/pages.yml` generates it from the latest release after each release and publishes it with the files in `docs/`, so the page lists only released commands, and changes to the page itself (the template in `internal/cmdref`) also show at the next release. Changes to `docs/` on main are published right away. If a release is published but its Release run fails afterwards, run the Pages workflow by hand. Run `make reference` to see the page for your checkout in `_site/`.
 
 ## Extensions and self-update
 

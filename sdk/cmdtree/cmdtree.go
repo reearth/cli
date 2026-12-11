@@ -17,7 +17,10 @@ type Command struct {
 	Short string `json:"short"`
 	// Long is searched but left out of the surface snapshot: it is prose and
 	// may embed machine-specific values such as the config path.
-	Long    string   `json:"-"`
+	Long string `json:"-"`
+	// Example is prose too, so it is also left out of the snapshot. The
+	// command reference shows it.
+	Example string   `json:"-"`
 	Aliases []string `json:"aliases,omitempty"`
 	// Runnable is false for groups that only hold subcommands, and for topics.
 	Runnable bool `json:"runnable"`
@@ -39,6 +42,8 @@ type Flag struct {
 	Type      string `json:"type"`
 	Default   string `json:"default,omitempty"`
 	Usage     string `json:"usage"`
+	// Persistent marks a flag that the command's subcommands also take.
+	Persistent bool `json:"-"`
 	// fromCobra marks a flag that cobra adds, such as --version.
 	fromCobra bool
 }
@@ -68,6 +73,7 @@ func Walk(root *cobra.Command) []Command {
 		fromCobra = fromCobra || c.Parent() == root && c.Name() == "completion"
 		fs := c.LocalNonPersistentFlags()
 		fs.AddFlagSet(c.PersistentFlags())
+		persistent := c.PersistentFlags()
 		usage := c.UseLine()
 		topic := c.IsAdditionalHelpTopicCommand()
 		if topic {
@@ -78,10 +84,11 @@ func Walk(root *cobra.Command) []Command {
 			Usage:    usage,
 			Short:    c.Short,
 			Long:     c.Long,
+			Example:  c.Example,
 			Aliases:  c.Aliases,
 			Runnable: c.Runnable(),
 			Topic:    topic,
-			Flags:    flags(fs),
+			Flags:    flags(fs, persistent),
 			parents:  parents,
 
 			fromCobra: fromCobra,
@@ -97,19 +104,20 @@ func Walk(root *cobra.Command) []Command {
 	return cmds
 }
 
-func flags(fs *pflag.FlagSet) []Flag {
+func flags(fs, persistent *pflag.FlagSet) []Flag {
 	var out []Flag
 	fs.VisitAll(func(f *pflag.Flag) {
 		if f.Hidden || f.Name == "help" {
 			return
 		}
 		out = append(out, Flag{
-			Name:      f.Name,
-			Shorthand: f.Shorthand,
-			Type:      f.Value.Type(),
-			Default:   defaultValue(f),
-			Usage:     f.Usage,
-			fromCobra: f.Annotations[cobra.FlagSetByCobraAnnotation] != nil,
+			Name:       f.Name,
+			Shorthand:  f.Shorthand,
+			Type:       f.Value.Type(),
+			Default:    defaultValue(f),
+			Usage:      f.Usage,
+			Persistent: persistent.Lookup(f.Name) != nil,
+			fromCobra:  f.Annotations[cobra.FlagSetByCobraAnnotation] != nil,
 		})
 	})
 	return out
