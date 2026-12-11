@@ -129,7 +129,14 @@ func (f *Factory) load() {
 			cfg = &config.Config{}
 		}
 		f.auth = auth.NewManager(cfg, f.AppName)
-		f.auth.HTTPClient = f.baseHTTPClient(nil)
+		// Token, userinfo and revoke requests carry the code, a refresh
+		// token or an access token: an https:// to http:// redirect would
+		// send them in clear text.
+		o := httpx.Options{UserAgent: build.UserAgent(f.AppName), SameOrigin: true}
+		if f.Flags != nil && f.Flags.Debug {
+			o.Debug = f.IO.ErrOut
+		}
+		f.auth.HTTPClient = httpx.NewClient(o)
 	})
 }
 
@@ -332,23 +339,38 @@ func (f *Factory) Env() (*auth.Env, error) {
 
 // BaseURL resolves a product's API base URL:
 // REEARTH_<PRODUCT>_BASE_URL > user env config > product default.
+// Requests carry credentials, so an http:// URL is refused unless its host
+// is a loopback address (auth.SecureURL).
 func (f *Factory) BaseURL(p Product) (string, error) {
-	if u := envvar.Get(ProductEnv(p, "BASE_URL")); u != "" {
-		return strings.TrimRight(u, "/"), nil
-	}
-	env, err := f.Env()
+	u, from, err := f.baseURL(p)
 	if err != nil {
 		return "", err
 	}
+	u = strings.TrimRight(u, "/")
+	if !auth.SecureURL(u) {
+		return "", auth.InsecureURLError("product.insecure_url", "the "+p.Name()+" API base URL", u, from)
+	}
+	return u, nil
+}
+
+// baseURL returns a product's API base URL and where it comes from.
+func (f *Factory) baseURL(p Product) (u, from string, err error) {
+	if u := envvar.Get(ProductEnv(p, "BASE_URL")); u != "" {
+		return u, ProductEnv(p, "BASE_URL"), nil
+	}
+	env, err := f.Env()
+	if err != nil {
+		return "", "", err
+	}
 	if u := env.ProductURLs[p.Name()]; u != "" {
-		return strings.TrimRight(u, "/"), nil
+		return u, "envs." + env.Name + ".products." + p.Name() + ".base_url in " + config.Path(), nil
 	}
 	if ap, ok := p.(APIProduct); ok {
 		if u := ap.BaseURL(env); u != "" {
-			return strings.TrimRight(u, "/"), nil
+			return u, "the " + p.Name() + " default for environment " + env.Name, nil
 		}
 	}
-	return "", cmdutil.NewError(cmdutil.ExitError, "product.no_base_url",
+	return "", "", cmdutil.NewError(cmdutil.ExitError, "product.no_base_url",
 		fmt.Sprintf("no API base URL for %s in environment %q", p.Name(), env.Name),
 		"set "+ProductEnv(p, "BASE_URL"))
 }

@@ -175,3 +175,24 @@ func TestDebugMasksSecrets(t *testing.T) {
 		t.Fatalf("trace lacks auth or query: %s", out)
 	}
 }
+
+// The auth server client sends the code or a refresh token in the body, so a
+// 307 to another origin, which resends it, is refused too.
+func TestSameOriginRefusesRedirectWithoutToken(t *testing.T) {
+	var reached atomic.Bool
+	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached.Store(true) }))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/oauth/token", http.StatusTemporaryRedirect)
+	}))
+	defer srv.Close()
+
+	c := NewClient(Options{SameOrigin: true})
+	resp, err := c.Post(srv.URL+"/oauth/token", "application/x-www-form-urlencoded", strings.NewReader("refresh_token=secret"))
+	if err == nil {
+		_ = resp.Body.Close()
+	}
+	if err == nil || !strings.Contains(err.Error(), "refusing to follow a redirect") || reached.Load() {
+		t.Fatalf("err = %v, reached = %v", err, reached.Load())
+	}
+}

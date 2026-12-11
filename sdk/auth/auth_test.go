@@ -457,3 +457,58 @@ func TestListenLoopbackConfiguredPortOnly(t *testing.T) {
 		t.Fatalf("port = %d, want %d", got, ports[1])
 	}
 }
+
+func TestSecureURL(t *testing.T) {
+	for raw, ok := range map[string]bool{
+		"https://auth.example.com":  true,
+		"HTTPS://auth.example.com":  true,
+		"http://localhost:3000":     true,
+		"http://LocalHost":          true,
+		"http://127.0.0.1:8080":     true,
+		"http://127.0.0.2":          true,
+		"http://[::1]:8080":         true,
+		"http://[::ffff:127.0.0.1]": true,
+		"http://auth.example.com":   false,
+		"http://10.0.0.5":           false,
+		"http://0.0.0.0":            false,
+		"http://localhost.evil.com": false,
+		"http://localhost@evil.com": false,
+		"http://127.0.0.1.nip.io":   false,
+		"ftp://auth.example.com":    false,
+		"https://":                  false,
+		"auth.example.com":          false,
+	} {
+		if SecureURL(raw) != ok {
+			t.Errorf("%s: want %v", raw, ok)
+		}
+	}
+}
+
+func TestResolveEnvRefusesHTTPAuthDomain(t *testing.T) {
+	cfg, _ := config.LoadFile(t.TempDir() + "/c.yaml")
+	cfg.Envs["onprem"] = &config.EnvConfig{Auth: config.EnvAuth{Domain: "http://user:pw@auth.example.com", ClientID: "c"}}
+	cfg.Envs["upper"] = &config.EnvConfig{Auth: config.EnvAuth{Domain: "HTTP://auth.example.com", ClientID: "c"}}
+	cfg.Envs["local"] = &config.EnvConfig{Auth: config.EnvAuth{Domain: "http://localhost:3000", ClientID: "c"}}
+	cfg.Envs["bare"] = &config.EnvConfig{Auth: config.EnvAuth{Domain: "auth.example.com", ClientID: "c"}}
+	envvartest.Fake(t, envvar.Map{})
+	for _, name := range []string{"onprem", "upper"} {
+		_, err := ResolveEnv(cfg, name)
+		var ce *cmdutil.Error
+		if !errors.As(err, &ce) || ce.Code != "env.insecure_url" || !strings.Contains(ce.Message, `"`+name+`"`) ||
+			!strings.Contains(ce.Hint, "envs."+name+".auth.domain") || strings.Contains(ce.Message, "pw") {
+			t.Errorf("%s: err = %+v", name, err)
+		}
+	}
+	for _, name := range []string{"local", "bare"} {
+		if _, err := ResolveEnv(cfg, name); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// A development override names itself as the place to fix.
+	envvartest.Fake(t, envvar.Map{"REEARTH_AUTH_DOMAIN": "http://auth.example.com"})
+	_, err := ResolveEnv(cfg, "local")
+	var ce *cmdutil.Error
+	if !errors.As(err, &ce) || !strings.Contains(ce.Hint, "REEARTH_AUTH_DOMAIN") {
+		t.Errorf("override: err = %+v", err)
+	}
+}

@@ -344,7 +344,12 @@ func NewCmdLogout(f *core.Factory) *cobra.Command {
 				acc := cfg.Accounts[n]
 				store := m.Store(acc)
 				if sec, err := store.Get(n); err == nil && sec.RefreshToken != "" {
-					if env, err := auth.ResolveEnv(cfg, acc.Env); err == nil {
+					// An environment that cannot be resolved, such as one with an
+					// http:// auth domain, gets no revoke request: the token stays
+					// valid on the server until it expires.
+					if env, err := auth.ResolveEnv(cfg, acc.Env); err != nil {
+						f.IO.Warn("Could not revoke the session of %s on the server: %v", n, err)
+					} else {
 						rctx, cancel := context.WithTimeout(cmd.Context(), 5*time.Second)
 						if err := auth.Revoke(rctx, m.HTTPClient, env, sec.RefreshToken); err != nil {
 							f.IO.Warn("Could not revoke the session of %s on the server: %v", n, err)
