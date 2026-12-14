@@ -358,10 +358,10 @@ published URL; "project publish --alias" sets that.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if name == "" {
-				return cmdutil.NoInputError("a project name", "--name")
+				return cmdutil.MissingFlagError("a project name", "--name")
 			}
 			if visibility == "" {
-				return cmdutil.NoInputError("a visibility", "--visibility public or --visibility private")
+				return cmdutil.MissingFlagError("a visibility", "--visibility public or --visibility private")
 			}
 			if visibility != "public" && visibility != "private" {
 				return cmdutil.FlagErrorf("--visibility must be public or private")
