@@ -73,9 +73,11 @@ func newCmdModelList(f *core.Factory, o *globalOptions) *cobra.Command {
 					return nil
 				}
 				cs := f.IO.Color()
-				t := p.Table("ID", "KEY", "NAME", "PUBLIC", "UPDATED")
+				// No PUBLIC column: the integration API does not return whether a
+				// model is public, so cmsapi.Model.Public is always false.
+				t := p.Table("ID", "KEY", "NAME", "UPDATED")
 				for _, m := range res.Models {
-					t.Row(m.ID, m.Key, m.Name, m.Public, output.Cell{Text: p.Time(m.UpdatedAt), Style: cs.Dim})
+					t.Row(m.ID, m.Key, m.Name, output.Cell{Text: p.Time(m.UpdatedAt), Style: cs.Dim})
 				}
 				if err := t.Render(); err != nil {
 					return err
@@ -354,7 +356,6 @@ func printModel(f *core.Factory, m *cmsapi.Model) error {
 			[2]string{"id", m.ID},
 			[2]string{"key", m.Key},
 			[2]string{"name", m.Name},
-			[2]string{"public", fmt.Sprint(m.Public)},
 			[2]string{"project", m.ProjectID},
 			[2]string{"schema", m.SchemaID},
 			[2]string{"metadata schema", m.MetadataSchemaID},

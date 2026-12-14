@@ -140,7 +140,7 @@ func TestModelListSendsTheTokenAndPrints(t *testing.T) {
 	setup(t, api, nil)
 
 	r := run(t, "cms", "model", "list")
-	if r.code != 0 || !strings.HasPrefix(r.out, "m1\tparks\tParks\tfalse\t") {
+	if r.code != 0 || !strings.HasPrefix(r.out, "m1\tparks\tParks\t") {
 		t.Fatalf("%+v", r)
 	}
 	got := api.requests()[0]
