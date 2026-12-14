@@ -182,8 +182,13 @@ func TestProjectCreateAndProjectFromEnv(t *testing.T) {
 		{"--name", "Parks"},
 		{"--name", "Parks", "--visibility", "secret"},
 	} {
-		if r := run(t, append([]string{"vis", "project", "create"}, args...)...); r.code != cmdutil.ExitUsage {
+		r := run(t, append([]string{"vis", "project", "create"}, args...)...)
+		if r.code != cmdutil.ExitUsage {
 			t.Fatalf("create %v: %+v", args, r)
+		}
+		// create never prompts, so the hint must not blame non-interactive mode.
+		if strings.Contains(r.errOut, "prompt") {
+			t.Fatalf("create %v mentions prompting: %s", args, r.errOut)
 		}
 	}
 	if n := len(api.reqs()); n != 1 {

@@ -61,7 +61,15 @@ func NotFoundf(format string, args ...any) *Error {
 // ErrCancel is returned when the user aborts an operation.
 var ErrCancel = &Error{Exit: ExitCancel, Code: "cancelled", Message: "cancelled"}
 
-// NoInputError is returned when a value is required but prompting is not possible.
+// MissingFlagError is returned when a command that never prompts is run
+// without a required value. It shares NoInputError's code, so scripts see one
+// code for a missing value either way.
+func MissingFlagError(what, flag string) *Error {
+	return &Error{Exit: ExitUsage, Code: "input_required", Message: what + " is required", Hint: "pass " + flag}
+}
+
+// NoInputError is returned when a command would prompt for a value but
+// prompting is not possible. Commands that never prompt use MissingFlagError.
 func NoInputError(what, flag string) *Error {
 	return &Error{
 		Exit:    ExitUsage,
