@@ -9,14 +9,16 @@ Accounts and credentials
                               one defined under envs: in the config file
   REEARTH_AUTH_DOMAIN, REEARTH_AUTH_CLIENT_ID, REEARTH_AUTH_AUDIENCE
                               The Auth0 tenant to sign in with (development
-                              builds only)
+                              builds only); https://, or http:// for
+                              localhost only
   GH_TOKEN, GITHUB_TOKEN      Sent to the GitHub API by upgrade, update checks
                               and extension commands, to raise its rate limit
                               (reearth only)
 
 Products
 
-  REEARTH_<PRODUCT>_BASE_URL  Send a product's API requests to this URL
+  REEARTH_<PRODUCT>_BASE_URL  Send a product's API requests to this URL;
+                              https://, or http:// for localhost only
   REEARTH_<PRODUCT>_<KEY>     A product-scoped default, such as
                               REEARTH_CMS_PROJECT, for products that read
                               project defaults; overrides .reearth.yaml

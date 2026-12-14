@@ -82,6 +82,7 @@ type EnvConfig struct {
 }
 
 type EnvAuth struct {
+	// Domain must be https://, or http:// for a loopback host.
 	Domain   string `yaml:"domain"`
 	ClientID string `yaml:"client_id"`
 	Audience string `yaml:"audience,omitempty"`
@@ -90,6 +91,7 @@ type EnvAuth struct {
 }
 
 type EnvProduct struct {
+	// BaseURL must be https://, or http:// for a loopback host.
 	BaseURL string `yaml:"base_url"`
 
 	Extra map[string]any `yaml:",inline" json:"-"`

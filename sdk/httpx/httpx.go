@@ -32,6 +32,10 @@ type Options struct {
 	// MaxRetries for idempotent requests on 429/5xx (default 2).
 	MaxRetries int
 	Base       http.RoundTripper
+	// SameOrigin refuses redirects to another origin, as with TokenSource,
+	// for clients whose requests carry credentials of their own, such as
+	// the authorization code or a refresh token sent to the auth server.
+	SameOrigin bool
 }
 
 func NewClient(o Options) *http.Client {
@@ -55,7 +59,7 @@ func NewClient(o Options) *http.Client {
 		rt = &uaTransport{next: rt, ua: o.UserAgent}
 	}
 	c := &http.Client{Transport: rt, Timeout: 5 * time.Minute}
-	if o.TokenSource != nil {
+	if o.TokenSource != nil || o.SameOrigin {
 		c.CheckRedirect = sameOriginRedirect
 	}
 	return c

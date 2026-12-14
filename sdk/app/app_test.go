@@ -585,3 +585,17 @@ func TestInvalidOutputSetting(t *testing.T) {
 		t.Fatalf("code %d, stderr %q", code, errOut.String())
 	}
 }
+
+// A product request carries the account's token, so it is never sent to an
+// http:// base URL other than a loopback one.
+func TestHTTPBaseURLRefused(t *testing.T) {
+	env := setup(t)
+	if r := run(t, unified, "secret-token\n", nil, "login", "ci", "--with-token", "--insecure-storage"); r.code != 0 {
+		t.Fatalf("%+v", r)
+	}
+	env["REEARTH_HELLO_BASE_URL"] = "http://api.example.com"
+	r := run(t, unified, "", nil, "hello", "me")
+	if r.code != cmdutil.ExitError || !strings.Contains(r.errOut, "REEARTH_HELLO_BASE_URL") || !strings.Contains(r.errOut, "only to https://") {
+		t.Fatalf("%+v", r)
+	}
+}

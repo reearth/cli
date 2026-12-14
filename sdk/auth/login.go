@@ -110,6 +110,8 @@ type callbackResult struct {
 // loopbackLogin implements the authorization code flow with PKCE (S256) and a
 // loopback redirect (RFC 8252 §7.3). PKCE is always sent.
 func loopbackLogin(ctx context.Context, o LoginOptions) (*oauth2.Token, error) {
+	// A hostname other than a loopback one sends the code over the network
+	// in clear text; PKCE keeps a stolen code useless, so it is not refused.
 	host := o.Hostname
 	if host == "" {
 		// An IP literal rather than "localhost" (RFC 8252 §8.3).
