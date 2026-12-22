@@ -39,7 +39,8 @@ search the documentation: ` + "`reearth docs search \"CMS フィールド\"`" + 
 
 Commands run as the account you signed in with (` + "`reearth login`" + `). An
 integration token also works: ` + "`reearth login --with-token --product cms`" + `, or
-REEARTH_CMS_TOKEN. Every command needs a workspace (an ID or its alias).
+REEARTH_CMS_TOKEN. Every command needs a workspace (an ID or its alias),
+but see legacy mode below.
 Commands on models, fields, items, assets and comments also need a project;
 project get, update and delete take it as an argument. Pass -w and -p, or
 save them on the account with ` + "`reearth cms set workspace <id>`" + ` and
@@ -48,6 +49,15 @@ REEARTH_CMS_PROJECT, and cms.workspace and cms.project in .reearth.yaml, come
 before saved values; without any, the workspace is the account's. Run
 ` + "`reearth cms set`" + ` to see which are set. With REEARTH_CMS_TOKEN, values
 saved on the account are not used.
+
+REEARTH_CMS_BASE_URL sends the requests to another CMS server: an https://
+URL, or http:// for localhost. For a server from before the API moved under
+the workspace, turn on legacy mode with REEARTH_CMS_LEGACY=true or
+"cms: {legacy: true}" in .reearth.yaml. Commands then call the paths without
+the workspace, and only the project commands need a workspace, by its ID.
+In legacy mode item unpublish is not available, model import and model copy
+take the model's ID and not its key, and the server may refuse options it
+does not know.
 
 Safe mode refuses item update, item delete, item publish, item unpublish,
 asset delete, model import with --strategy update or upsert, and project,
