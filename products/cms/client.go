@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mime"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -108,6 +110,9 @@ func (o *globalOptions) connect(ctx context.Context, f *core.Factory, withProjec
 	if t.base, err = f.BaseURL(Product{}); err != nil {
 		return nil, err
 	}
+	if t.hc, err = withAPICheck(t.hc, t.base); err != nil {
+		return nil, err
+	}
 	if legacy {
 		if t.hc, err = withLegacyPaths(t.hc, t.base); err != nil {
 			return nil, err
@@ -147,6 +152,72 @@ func (o *globalOptions) apiWith(ctx context.Context, f *core.Factory, withProjec
 		return nil, err
 	}
 	return &api{ClientWithResponses: c, ws: t.ws, project: t.project}, nil
+}
+
+// apiScope tells the requests to the API from those to other hosts, such as
+// a storage host.
+type apiScope struct {
+	// base is the API's base URL, host its host, and prefix the escaped path
+	// its routes start at, ending in "/".
+	base, host, prefix string
+}
+
+func newAPIScope(base string) (apiScope, error) {
+	u, err := url.Parse(base)
+	if err != nil {
+		return apiScope{}, err
+	}
+	return apiScope{base: base, host: u.Host, prefix: strings.TrimRight(u.EscapedPath(), "/") + "/api/"}, nil
+}
+
+func (s apiScope) has(req *http.Request) bool {
+	return req.URL.Host == s.host && strings.HasPrefix(req.URL.EscapedPath(), s.prefix)
+}
+
+// withTransport returns a copy of hc whose transport is wrap of its own.
+func withTransport(hc *http.Client, wrap func(http.RoundTripper) http.RoundTripper) *http.Client {
+	c := *hc
+	next := c.Transport
+	if next == nil {
+		next = http.DefaultTransport
+	}
+	c.Transport = wrap(next)
+	return &c
+}
+
+// withAPICheck returns a copy of hc that fails a request to the API at base
+// when what answers is not the API (see apiCheckTransport).
+func withAPICheck(hc *http.Client, base string) (*http.Client, error) {
+	scope, err := newAPIScope(base)
+	if err != nil {
+		return nil, err
+	}
+	return withTransport(hc, func(next http.RoundTripper) http.RoundTripper {
+		return apiCheckTransport{next: next, scope: scope}
+	}), nil
+}
+
+// apiCheckTransport fails a request to the API that an HTML page answers with
+// success. The API never does that; a web app does, for any path, when the
+// base URL is its own and not the API's. Without this, the clients report
+// only that the body is not JSON. An HTML error page is left to its status.
+type apiCheckTransport struct {
+	next  http.RoundTripper
+	scope apiScope
+}
+
+func (t apiCheckTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	res, err := t.next.RoundTrip(req)
+	if err != nil || !t.scope.has(req) || res.StatusCode < 200 || res.StatusCode >= 300 {
+		return res, err
+	}
+	if ct, _, _ := mime.ParseMediaType(res.Header.Get("Content-Type")); ct != "text/html" {
+		return res, nil
+	}
+	_ = res.Body.Close()
+	return nil, cmdutil.NewError(cmdutil.ExitError, "cms.not_api",
+		fmt.Sprintf("%s answered with an HTML page, not the CMS API", t.scope.base),
+		"the base URL may be that of the CMS web app, not of its API; check REEARTH_CMS_BASE_URL, or the cms base_url of the environment in the config file")
 }
 
 // checkStatus turns a failed response of the generated client into the
@@ -231,6 +302,11 @@ var reBody = regexp.MustCompile(`(?s)body=(.*)$`)
 
 // apiError gives SDK errors the CLI's error codes and exit codes.
 func apiError(err error, what string) error {
+	// An error of the CLI's own, from one of the transports, says it all.
+	var ce *cmdutil.Error
+	if errors.As(err, &ce) {
+		return ce
+	}
 	if errors.Is(err, cmsapi.ErrNotFound) {
 		return statusError(http.StatusNotFound, err, nil, what)
 	}

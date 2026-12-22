@@ -58,37 +58,31 @@ func legacyUnsupported(action string) error {
 // withLegacyPaths returns a copy of hc that sends the requests to the API at
 // base to the legacy paths.
 func withLegacyPaths(hc *http.Client, base string) (*http.Client, error) {
-	u, err := url.Parse(base)
+	scope, err := newAPIScope(base)
 	if err != nil {
 		return nil, err
 	}
-	c := *hc
-	next := c.Transport
-	if next == nil {
-		next = http.DefaultTransport
-	}
-	c.Transport = legacyTransport{next: next, host: u.Host, prefix: strings.TrimRight(u.EscapedPath(), "/") + "/api/"}
-	return &c, nil
+	return withTransport(hc, func(next http.RoundTripper) http.RoundTripper {
+		return legacyTransport{next: next, scope: scope}
+	}), nil
 }
 
 // legacyTransport rewrites the path of each request to the API. Requests to
 // other hosts, such as a storage host, pass through as they are.
 type legacyTransport struct {
-	next http.RoundTripper
-	// host is the API's host, and prefix the escaped path its routes start
-	// at, ending in "/".
-	host, prefix string
+	next  http.RoundTripper
+	scope apiScope
 }
 
 func (t legacyTransport) RoundTrip(req *http.Request) (*http.Response, error) {
-	escaped := req.URL.EscapedPath()
-	if req.URL.Host != t.host || !strings.HasPrefix(escaped, t.prefix) {
+	if !t.scope.has(req) {
 		return t.next.RoundTrip(req)
 	}
-	segs, err := legacyPath(req.Method, strings.Split(strings.TrimPrefix(escaped, t.prefix), "/"))
+	prefix := t.scope.prefix
+	segs, err := legacyPath(req.Method, strings.Split(strings.TrimPrefix(req.URL.EscapedPath(), prefix), "/"))
 	var raw, path string
 	if err == nil {
-		raw = t.prefix + strings.Join(segs, "/")
+		raw = prefix + strings.Join(segs, "/")
 		path, err = url.PathUnescape(raw)
 	}
 	if err != nil {

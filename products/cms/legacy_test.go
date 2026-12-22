@@ -191,3 +191,39 @@ func TestLegacyModeUnderABasePath(t *testing.T) {
 		t.Fatalf("paths: %q", got)
 	}
 }
+
+// A web app answers any path with its page. That is reported as a wrong base
+// URL, by both API clients, and not as JSON that cannot be read.
+func TestHTMLAnswerNamesTheBaseURL(t *testing.T) {
+	api := newFakeServer(t, map[string]http.HandlerFunc{
+		"/": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte("<!doctype html><html></html>"))
+		},
+		"/api/ws1/projects/proj/models/gone": func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(http.StatusNotFound)
+		},
+	})
+	for _, env := range []envvar.Map{nil, {"REEARTH_CMS_LEGACY": "true"}} {
+		setup(t, api, env)
+		for _, args := range [][]string{
+			{"model", "list"}, // the SDK client
+			{"asset", "list"}, // the generated client
+			{"item", "get", "it1", "-m", "parks"},
+		} {
+			r := run(t, append([]string{"cms"}, args...)...)
+			if r.code != cmdutil.ExitError || !strings.Contains(r.errOut, api.srv.URL+" answered with an HTML page") || !strings.Contains(r.errOut, "REEARTH_CMS_BASE_URL") {
+				t.Errorf("%v %v: %+v", env, args, r)
+			}
+			if strings.Contains(r.errOut, "invalid character") {
+				t.Errorf("%v %v: the JSON error shows: %s", env, args, r.errOut)
+			}
+		}
+	}
+	// An HTML error page is still its status.
+	setup(t, api, nil)
+	if r := run(t, "cms", "model", "get", "gone"); r.code != cmdutil.ExitNotFound {
+		t.Fatalf("not found: %+v", r)
+	}
+}
