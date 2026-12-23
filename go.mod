@@ -5,12 +5,12 @@ go 1.26.0
 require (
 	github.com/cli/browser v1.3.0
 	github.com/gofrs/flock v0.13.2
-	github.com/itchyny/gojq v0.12.20
+	github.com/itchyny/gojq v0.12.21
 	github.com/mattn/go-runewidth v0.0.33
 	github.com/reearth/reearth-cms-api/go v1.2.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
-	github.com/zalando/go-keyring v0.2.8
+	github.com/zalando/go-keyring v0.2.9
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0
 	golang.org/x/oauth2 v0.38.0
