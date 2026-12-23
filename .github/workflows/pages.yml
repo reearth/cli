@@ -37,7 +37,7 @@ jobs:
       contents: read
     steps:
       # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
-      - uses: step-security/harden-runner@v2.24.0
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -94,7 +94,7 @@ jobs:
           go test ./cmd/reearth -run '^TestCommandReference$' -count=1 \
             -ldflags "$LDFLAGS" -reference="$GITHUB_WORKSPACE/_site/index.html"
 
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
 
@@ -109,7 +109,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
-      - uses: step-security/harden-runner@v2.24.0
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
       - id: deploy

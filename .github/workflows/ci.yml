@@ -21,7 +21,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
-      - uses: step-security/harden-runner@v2.24.0
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
-      - uses: step-security/harden-runner@v2.24.0
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Logs network calls and processes (reearth/compliance: harden-runner-required); blocks nothing.
-      - uses: step-security/harden-runner@v2.24.0
+      - uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
       - uses: actions/checkout@v7.0.1
