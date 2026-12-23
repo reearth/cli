@@ -380,6 +380,11 @@ func newCmdItemPublishing(f *core.Factory, o *globalOptions, unpublish bool) *co
 			if err := checkSafeMode(f, "item "+verb); err != nil {
 				return err
 			}
+			if unpublish {
+				if err := checkLegacy(f, "item unpublish"); err != nil {
+					return err
+				}
+			}
 			c, err := o.api(cmd.Context(), f, true)
 			if err != nil {
 				return err
